@@ -10,7 +10,8 @@
   "files": [
     "dist",
     "ui",
-    "schema"
+    "schema",
+    "docs"
   ],
   "scripts": {
     "build": "tsc",
