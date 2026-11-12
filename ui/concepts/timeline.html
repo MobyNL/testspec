@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Test timeline</title>
+    <style>
+      :root {
+        --bg: #f6f1e9;
+        --paper: #fffdf8;
+        --ink: #2b2620;
+        --muted: #7a6f62;
+        --line: #e4dacb;
+        --rail: #cdbfa9;
+        --pass: #3f7d4e;
+        --pass-bg: #e2efe2;
+        --fail: #b0412e;
+        --fail-bg: #f6dfd8;
+        --warn: #9a6a12;
+        --warn-bg: #f5e8c8;
+        --idle-bg: #ece5d8;
+        --accent: #8a4b2a;
+        --serif:
+          "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1b1814;
+          --paper: #24201b;
+          --ink: #efe7da;
+          --muted: #a89a88;
+          --line: #3a332a;
+          --rail: #574b3d;
+          --pass: #8fcf9c;
+          --pass-bg: #23362a;
+          --fail: #f19a87;
+          --fail-bg: #3e2620;
+          --warn: #e7bf6a;
+          --warn-bg: #3b311d;
+          --idle-bg: #332d25;
+          --accent: #e0a07a;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.55 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 32px 16px 80px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        font-weight: 600;
+      }
+      h1 {
+        font-size: 32px;
+        margin: 0 0 4px;
+      }
+      a {
+        color: var(--accent);
+      }
+      .lede {
+        color: var(--muted);
+        margin: 0 0 28px;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      .col h2 {
+        font-size: 18px;
+        margin: 0 0 10px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .col h2 span {
+        color: var(--muted);
+        font-family: system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 400;
+      }
+      .card {
+        display: block;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+        margin-bottom: 12px;
+        color: inherit;
+        text-decoration: none;
+        box-shadow: 0 1px 0 var(--line);
+      }
+      .card:hover {
+        border-color: var(--rail);
+      }
+      .card .key {
+        font-size: 12px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+      .card h3 {
+        font-size: 17px;
+        margin: 2px 0 10px;
+        line-height: 1.3;
+      }
+      .bar {
+        display: flex;
+        height: 8px;
+        border-radius: 4px;
+        overflow: hidden;
+        background: var(--idle-bg);
+      }
+      .bar i {
+        display: block;
+      }
+      .small {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .back {
+        display: inline-block;
+        margin-bottom: 16px;
+      }
+      .timeline {
+        position: relative;
+        margin-top: 28px;
+        padding-left: 36px;
+      }
+      .timeline::before {
+        content: "";
+        position: absolute;
+        left: 11px;
+        top: 6px;
+        bottom: 6px;
+        width: 2px;
+        background: var(--rail);
+      }
+      .event {
+        position: relative;
+        margin-bottom: 28px;
+      }
+      .dot {
+        position: absolute;
+        left: -36px;
+        top: 2px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--paper);
+        border: 2px solid var(--rail);
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+      }
+      .event.now .dot {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--paper);
+      }
+      .when {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .event h3 {
+        font-size: 20px;
+        margin: 0 0 6px;
+      }
+      .box {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .chip {
+        font-size: 13px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--idle-bg);
+        white-space: nowrap;
+      }
+      .chip.pass {
+        background: var(--pass-bg);
+        color: var(--pass);
+      }
+      .chip.fail {
+        background: var(--fail-bg);
+        color: var(--fail);
+      }
+      .chip.flaky,
+      .chip.blocked {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .notes {
+        margin: 10px 0 0;
+        padding-left: 18px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .scen {
+        display: grid;
+        grid-template-columns: 40px 1fr auto;
+        gap: 4px 12px;
+        font-size: 14px;
+        margin-top: 10px;
+      }
+      .scen b {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .scen .tag {
+        color: var(--muted);
+        font-size: 12px;
+        text-align: right;
+      }
+      .struck {
+        text-decoration: line-through;
+        color: var(--muted);
+      }
+      details summary {
+        cursor: pointer;
+        color: var(--accent);
+        margin-top: 10px;
+        font-size: 14px;
+      }
+      .finding {
+        border-left: 3px solid var(--fail);
+        padding-left: 10px;
+        margin-top: 10px;
+      }
+      .sentence {
+        font-family: var(--serif);
+        font-size: 19px;
+        line-height: 1.45;
+        margin: 0;
+      }
+      @media (max-width: 760px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+        h1 {
+          font-size: 26px;
+        }
+        .scen {
+          grid-template-columns: 34px 1fr;
+        }
+        .scen .tag {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script src="/common.js"></script>
+    <script>
+      const { esc, verdict, byDate, start, ticketFromHash, NORMAL } = TS;
+      const app = document.getElementById("app");
+      const FILL = {
+        pass: "var(--pass)",
+        fail: "var(--fail)",
+        flaky: "var(--warn)",
+        blocked: "var(--warn)",
+        skip: "var(--rail)",
+      };
+      const ICON = { automated: "⚙", manual: "✋", exploratory: "🔍" };
+      const MARK = {
+        pass: "✓",
+        fail: "✗",
+        skip: "–",
+        flaky: "~",
+        blocked: "!",
+      };
+
+      function bar(state, spec) {
+        const v = verdict(state, spec);
+        const all = spec.data.scenarios ?? [];
+        return `<div class="bar">${all
+          .map((s) => {
+            const o = s.status === "dropped" ? null : v.eff[s.id]?.outcome;
+            return `<i style="flex:1;background:${o ? FILL[o] : "transparent"};border-right:1px solid var(--paper)"></i>`;
+          })
+          .join("")}</div>`;
+      }
+
+      function board(state) {
+        const specs = state.specs.filter((s) => s.data);
+        const column = (status, label) => {
+          const cards = specs.filter((s) => s.data.status === status);
+          return `<div class="col"><h2>${label}<span>${cards.length}</span></h2>
+            ${
+              cards
+                .map((s) => {
+                  const v = verdict(state, s);
+                  const runs = byDate(s.data.runs);
+                  const dates = runs.map((r) => String(r.date).slice(0, 10));
+                  if (
+                    Object.keys(s.playwright ?? {}).length &&
+                    state.playwright?.startTime
+                  ) {
+                    dates.push(state.playwright.startTime.slice(0, 10));
+                  }
+                  const lastTested = dates.sort().pop();
+                  return `<a class="card" href="#/${esc(s.data.ticket)}">
+                  <div class="key">${esc(s.data.ticket)} · ${esc(s.data.context?.area ?? "")}</div>
+                  <h3>${esc(s.data.title)}</h3>
+                  ${bar(state, s)}
+                  <div class="small">${v.passing.length} passing${v.failing.length ? ` · ${v.failing.length} failing` : ""}${v.noResult.length ? ` · ${v.noResult.length} waiting` : ""}${lastTested ? ` · last tested ${esc(lastTested)}` : ""}</div>
+                </a>`;
+                })
+                .join("") || '<p class="small">Nothing here.</p>'
+            }</div>`;
+        };
+        app.innerHTML = `<h1>Testing, ticket by ticket</h1>
+          <p class="lede">Each bar is one ticket's scenarios, coloured by their latest result.</p>
+          <div class="board">${column("draft", "Planning")}${column("active", "Testing")}${column("done", "Done")}</div>`;
+      }
+
+      function resultChips(spec, results) {
+        const titles = Object.fromEntries(
+          (spec.data.scenarios ?? []).map((s) => [s.id, s.title]),
+        );
+        return `<div class="chips">${results
+          .map((r) => {
+            const o = NORMAL[r.outcome] ?? r.outcome;
+            return `<span class="chip ${o}" title="${esc(titles[r.scenario])}">${MARK[o] ?? ""} ${esc(r.scenario)}</span>`;
+          })
+          .join("")}</div>`;
+      }
+
+      function findingBlock(f) {
+        return `<div class="finding"><b>${esc(f.id)}</b> ${esc(f.summary)} <span class="small">(${esc(f.severity)}${f.ticket ? `, ${esc(f.ticket)}` : ""})</span></div>`;
+      }
+
+      function story(state, spec) {
+        const d = spec.data;
+        const v = verdict(state, spec);
+        const scenarios = d.scenarios ?? [];
+        const auto = scenarios.filter((s) => s.kind === "automated").length;
+        const events = [];
+
+        events.push(`<div class="event"><div class="dot">✎</div>
+          <div class="when">Plan</div>
+          <h3>${scenarios.length} scenarios planned against ${(d.risks ?? []).length} risks</h3>
+          <div class="box">
+            ${auto} automated, ${scenarios.length - auto} manual. ${(d.criteria ?? []).length ? `${d.criteria.length} acceptance criteria.` : "No acceptance criteria recorded."}
+            <div class="scen">${scenarios
+              .map(
+                (s) =>
+                  `<b>${esc(s.id)}</b><span class="${s.status === "dropped" ? "struck" : ""}">${esc(s.title)}</span><span class="tag">${esc(s.kind)} · ${esc(s.keep)}</span>`,
+              )
+              .join("")}</div>
+            ${(d.questions ?? []).length ? `<details><summary>${d.questions.length} questions raised</summary><ul class="notes">${d.questions.map((q) => `<li>${esc(typeof q === "string" ? q : q.text)}</li>`).join("")}</ul></details>` : ""}
+          </div></div>`);
+
+        for (const run of byDate(d.runs)) {
+          const results = run.results ?? [];
+          const notes = results.filter(
+            (r) => r.note || NORMAL[r.outcome] !== "pass",
+          );
+          const findings = (d.findings ?? []).filter((f) => f.run === run.id);
+          const passed = results.filter((r) => r.outcome === "pass").length;
+          events.push(`<div class="event"><div class="dot">${ICON[run.kind] ?? "•"}</div>
+            <div class="when">${esc(run.date)}${run.env ? ` · on ${esc(run.env)}` : ""}${run.by ? ` · by ${esc(run.by)}` : ""}</div>
+            <h3>${esc(run.kind[0].toUpperCase() + run.kind.slice(1))} run: ${passed} of ${results.length} passed</h3>
+            <div class="box">${resultChips(spec, results)}
+              ${notes.length ? `<ul class="notes">${notes.map((r) => `<li><b>${esc(r.scenario)}</b> ${esc(r.outcome)}${r.note ? `: ${esc(r.note)}` : ""}</li>`).join("")}</ul>` : ""}
+              ${findings.map(findingBlock).join("")}
+              ${run.scope ? `<div class="small">${esc(run.scope)}</div>` : ""}
+            </div></div>`);
+        }
+
+        const pwResults = Object.entries(spec.playwright ?? {}).map(
+          ([id, tests]) => ({
+            scenario: id,
+            outcome: tests.some((t) => t.status === "failed")
+              ? "fail"
+              : tests.some((t) => t.status === "flaky")
+                ? "flaky"
+                : tests.every((t) => t.status === "skipped")
+                  ? "skip"
+                  : "pass",
+          }),
+        );
+        if (pwResults.length && state.playwright?.startTime) {
+          const passed = pwResults.filter((r) => r.outcome === "pass").length;
+          events.push(`<div class="event"><div class="dot">⚙</div>
+            <div class="when">${esc(new Date(state.playwright.startTime).toLocaleString())} · latest Playwright run</div>
+            <h3>Regression suite: ${passed} of ${pwResults.length} passed</h3>
+            <div class="box">${resultChips(spec, pwResults)}</div></div>`);
+        }
+
+        const loose = (d.findings ?? []).filter((f) => !f.run);
+        if (loose.length) {
+          events.push(`<div class="event"><div class="dot">!</div><div class="when">Findings</div>
+            <h3>${loose.length} findings</h3><div class="box">${loose.map(findingBlock).join("")}</div></div>`);
+        }
+
+        const parts = [];
+        parts.push(
+          `${v.passing.length} of ${scenarios.length - v.dropped.length} active scenarios pass`,
+        );
+        if (v.failing.length)
+          parts.push(`${v.failing.map((s) => s.id).join(", ")} fail`);
+        if (v.noResult.length)
+          parts.push(
+            `${v.noResult.map((s) => s.id).join(", ")} ${v.noResult.length === 1 ? "has" : "have"} never been run`,
+          );
+        if (v.dropped.length)
+          parts.push(
+            `${v.dropped.map((s) => s.id).join(", ")} ${v.dropped.length === 1 ? "was" : "were"} dropped`,
+          );
+        events.push(`<div class="event now"><div class="dot">●</div><div class="when">Now</div>
+          <p class="sentence">${esc(parts.join("; "))}.</p>
+          ${v.dropped.length ? `<ul class="notes">${v.dropped.map((s) => `<li><b>${esc(s.id)}</b> ${esc(s.reason ?? "no reason given")}</li>`).join("")}</ul>` : ""}
+        </div>`);
+
+        app.innerHTML = `<a class="back" href="#/">← All tickets</a>
+          <div class="key small">${esc(d.ticket)} · ${esc(d.status)}${(d.links ?? []).map((l) => ` · ${/^https?:/.test(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>` : esc(`${l.label} ${l.url}`)}`).join("")}</div>
+          <h1>${esc(d.title)}</h1>
+          <p class="lede">${esc(d.context?.area ?? "")}</p>
+          ${bar(state, spec)}
+          <div class="timeline">${events.join("")}</div>`;
+      }
+
+      start((state) => {
+        const key = ticketFromHash();
+        const spec = key && state.specs.find((s) => s.data?.ticket === key);
+        spec ? story(state, spec) : board(state);
+      });
+    </script>
+  </body>
+</html>

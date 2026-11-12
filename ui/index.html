@@ -1,0 +1,1521 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Test overview</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --soft: #f1f2f5;
+        --ink: #14161a;
+        --muted: #667080;
+        --line: #e3e6eb;
+        --link: #2f56d6;
+        --pass: #1f8a50;
+        --pass-bg: #e5f5ec;
+        --fail: #c8322a;
+        --fail-bg: #fdecea;
+        --warn: #b06100;
+        --warn-bg: #fff2df;
+        --skip: #b8bfca;
+        --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1114;
+          --panel: #171a1f;
+          --soft: #1e2228;
+          --ink: #eceef2;
+          --muted: #98a1ae;
+          --line: #2a2f37;
+          --link: #8ea8ff;
+          --pass: #63d394;
+          --pass-bg: #15301f;
+          --fail: #ff8077;
+          --fail-bg: #3a1a18;
+          --warn: #ffb65c;
+          --warn-bg: #36270f;
+          --skip: #46505d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.55 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      main {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 32px 16px 80px;
+      }
+      a {
+        color: var(--link);
+        text-decoration: none;
+      }
+      h1 {
+        font-size: 28px;
+        letter-spacing: -0.01em;
+        margin: 0;
+        line-height: 1.2;
+      }
+      .eyebrow {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 20px 0 28px;
+      }
+      .tile {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .tile b {
+        display: block;
+        font-size: 28px;
+        line-height: 1.1;
+      }
+      .tile span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card {
+        display: grid;
+        grid-template-columns: 130px 1fr;
+        gap: 18px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 12px;
+        color: inherit;
+      }
+      .card:hover {
+        border-color: var(--muted);
+      }
+      .word {
+        font-weight: 750;
+        font-size: 17px;
+        line-height: 1.25;
+      }
+      .ready {
+        color: var(--pass);
+      }
+      .attention {
+        color: var(--warn);
+      }
+      .fail {
+        color: var(--fail);
+      }
+      .card h2 {
+        font-size: 18px;
+        margin: 2px 0 6px;
+        line-height: 1.3;
+      }
+      .clamp {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+      .bar {
+        display: flex;
+        gap: 2px;
+        height: 8px;
+        margin-bottom: 10px;
+      }
+      .bar i {
+        flex: 1;
+        border-radius: 2px;
+        background: var(--soft);
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .chip {
+        font-size: 13px;
+        padding: 1px 10px;
+        border-radius: 999px;
+        background: var(--soft);
+        white-space: nowrap;
+      }
+      .chip.pass {
+        background: var(--pass-bg);
+        color: var(--pass);
+      }
+      .chip.fail {
+        background: var(--fail-bg);
+        color: var(--fail);
+      }
+      .chip.warn {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .summary {
+        font-size: 17px;
+        line-height: 1.6;
+        margin: 14px 0 20px;
+        max-width: 760px;
+      }
+      .band {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 20px;
+        align-items: center;
+        border-radius: 14px;
+        padding: 18px 22px;
+      }
+      .band.ready {
+        background: var(--pass-bg);
+      }
+      .band.attention {
+        background: var(--warn-bg);
+      }
+      .band.fail {
+        background: var(--fail-bg);
+      }
+      .band .word {
+        font-size: 26px;
+      }
+      .band p {
+        margin: 0;
+        color: var(--ink);
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--line);
+        margin: 28px 0 18px;
+        overflow-x: auto;
+      }
+      .tabs button {
+        font: inherit;
+        background: none;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        color: var(--muted);
+        padding: 8px 12px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .tabs button[aria-selected="true"] {
+        color: var(--ink);
+        border-bottom-color: var(--ink);
+        font-weight: 600;
+      }
+      .count {
+        font-size: 12px;
+        background: var(--soft);
+        border-radius: 999px;
+        padding: 0 7px;
+        margin-left: 4px;
+      }
+      .issue {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px 18px;
+        margin-bottom: 12px;
+      }
+      .issue h3 {
+        margin: 0 0 2px;
+        font-size: 17px;
+      }
+      .issue p {
+        margin: 0 0 10px;
+        color: var(--muted);
+      }
+      .item {
+        padding: 8px 12px;
+        background: var(--soft);
+        border-radius: 8px;
+        margin-top: 6px;
+      }
+      .item code,
+      .id {
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 600;
+        margin-right: 8px;
+      }
+      .item .sub {
+        display: block;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .steps {
+        margin: 6px 0 0;
+        padding-left: 20px;
+      }
+      details {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 18px;
+        margin-bottom: 12px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .line {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 0;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .line:first-of-type {
+        margin-top: 10px;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 7px 8px;
+      }
+      thead th {
+        font-family: var(--mono);
+        font-size: 12px;
+        text-align: center;
+        cursor: pointer;
+      }
+      th.rowhead {
+        text-align: left;
+        font-weight: 400;
+        min-width: 220px;
+        font-family: inherit;
+        font-size: 14px;
+        cursor: default;
+      }
+      .on {
+        background: var(--soft);
+      }
+      td.cell {
+        text-align: center;
+        cursor: pointer;
+      }
+      .sq {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        vertical-align: middle;
+      }
+      .sq.none {
+        border: 2px solid var(--muted);
+      }
+      .sq.dropped {
+        background: repeating-linear-gradient(
+          45deg,
+          var(--skip) 0 3px,
+          transparent 3px 6px
+        );
+        border: 1px solid var(--skip);
+      }
+      .group td {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--bg);
+      }
+      .group-note {
+        display: block;
+        font-size: 13px;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .detail {
+        overflow-wrap: anywhere;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin-top: 12px;
+      }
+      .detail h4 {
+        margin: 0 0 4px;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .detail ol,
+      .detail ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      .timeline {
+        position: relative;
+        padding-left: 28px;
+      }
+      .timeline::before {
+        content: "";
+        position: absolute;
+        left: 7px;
+        top: 6px;
+        bottom: 6px;
+        width: 2px;
+        background: var(--line);
+      }
+      .event {
+        position: relative;
+        margin-bottom: 22px;
+      }
+      .event::before {
+        content: "";
+        position: absolute;
+        left: -26px;
+        top: 6px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--panel);
+        border: 2px solid var(--muted);
+      }
+      .event h3 {
+        margin: 0 0 6px;
+        font-size: 16px;
+      }
+      .notes {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .steps-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .toggle button {
+        font: inherit;
+        font-size: 12px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        padding: 1px 8px;
+        cursor: pointer;
+      }
+      .toggle button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--panel);
+        border-color: var(--ink);
+      }
+      .result {
+        padding: 8px 0;
+        border-top: 1px solid var(--line);
+      }
+      video,
+      img.evidence {
+        display: block;
+        max-width: 100%;
+        max-height: 240px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        margin-top: 6px;
+      }
+      .goto {
+        cursor: pointer;
+      }
+      .goto:hover {
+        outline: 1px solid var(--muted);
+      }
+      details.finding {
+        background: var(--soft);
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin: 6px 0 0;
+      }
+      details.finding summary {
+        font-weight: 400;
+      }
+      details.finding p {
+        margin: 10px 0 0;
+        color: var(--ink);
+      }
+      .topnav {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 20px;
+      }
+      .topnav a {
+        color: var(--muted);
+        padding: 6px 12px;
+        border-bottom: 2px solid transparent;
+      }
+      .topnav a[aria-current="page"] {
+        color: var(--ink);
+        border-bottom-color: var(--ink);
+        font-weight: 600;
+      }
+      td.num {
+        text-align: right;
+        white-space: nowrap;
+      }
+      .marks {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        max-width: 220px;
+        vertical-align: middle;
+      }
+      .marks i {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+      }
+      .marks i.none {
+        border: 1px solid var(--muted);
+      }
+      .ftable thead th {
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        cursor: default;
+      }
+      details.req summary {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        font-weight: 400;
+      }
+      details.req summary .grow {
+        flex: 1;
+      }
+      details.req[data-status="retired"] summary .grow {
+        text-decoration: line-through;
+        color: var(--muted);
+      }
+      .banner {
+        background: var(--warn-bg);
+        color: var(--ink);
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin: 14px 0;
+        font-size: 14px;
+      }
+      @media (max-width: 720px) {
+        .tiles {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .card {
+          grid-template-columns: 1fr;
+          gap: 6px;
+        }
+        .band {
+          grid-template-columns: 1fr;
+        }
+        .line {
+          flex-direction: column;
+          gap: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script src="/common.js"></script>
+    <script>
+      const {
+        esc,
+        verdict,
+        history,
+        byDate,
+        start,
+        ticketFromHash,
+        NORMAL,
+        findingStatus,
+        questionText,
+      } = TS;
+      const app = document.getElementById("app");
+      const WORD = {
+        ready: "Ready",
+        attention: "Needs a look",
+        fail: "Not ready",
+      };
+      const COLOR = {
+        pass: "var(--pass)",
+        fail: "var(--fail)",
+        flaky: "var(--warn)",
+        blocked: "var(--warn)",
+        partial: "var(--warn)",
+        skip: "var(--skip)",
+        disabled: "var(--warn)",
+      };
+      const CHIP = {
+        pass: "pass",
+        fail: "fail",
+        flaky: "warn",
+        blocked: "warn",
+        partial: "warn",
+        disabled: "warn",
+      };
+      const MARK = {
+        pass: "✓",
+        fail: "✗",
+        skip: "–",
+        flaky: "~",
+        blocked: "!",
+        partial: "◐",
+        disabled: "disabled",
+      };
+      const BY_HAND = "checked by hand, not by its automated test";
+      // A skip never replaces a real outcome; say so wherever that outcome is shown.
+      const skipNote = (e) =>
+        e?.skippedLast
+          ? ` · skipped in the last run (${e.skippedLast.date}), last real result: ${e.outcome} on ${e.date}`
+          : "";
+      const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      const ids = (list) => list.map((s) => s.id).join(", ");
+      const list = (items, tag = "ul") =>
+        items?.length
+          ? `<${tag}>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</${tag}>`
+          : '<span class="muted">—</span>';
+      let tab = "attention";
+      let selected = null;
+      let shownTicket = null;
+      const technical = new Set();
+
+      // Videos and images play inline; anything else is a link. Local paths go through /files/.
+      function evidence(item) {
+        if (/^https?:\/\//.test(item)) {
+          return `<div><a href="${esc(item)}" target="_blank" rel="noopener">${esc(item)}</a></div>`;
+        }
+        const src = `/files/${item.split("/").map(encodeURIComponent).join("/")}`;
+        if (/\.(webm|mp4)$/i.test(item)) {
+          return `<video controls preload="none" src="${src}"></video>`;
+        }
+        if (/\.(png|jpe?g|gif|svg)$/i.test(item)) {
+          return `<a href="${src}" target="_blank"><img class="evidence" loading="lazy" src="${src}" alt="${esc(item)}"></a>`;
+        }
+        return `<div><a href="${src}" target="_blank" style="font-family:var(--mono);font-size:13px">${esc(item)}</a></div>`;
+      }
+      let last = null;
+      let scrolledTo = null;
+      let shownHash = null;
+
+      function evidenceLink(item) {
+        const href = /^https?:\/\//.test(item)
+          ? item
+          : `/files/${item.split("/").map(encodeURIComponent).join("/")}`;
+        return `<li><a href="${esc(href)}" target="_blank" rel="noopener" style="font-family:var(--mono);font-size:13px">${esc(item)}</a></li>`;
+      }
+
+      function findingBlock(f) {
+        const status = findingStatus(f);
+        const text = (t) =>
+          t ? `<div>${esc(t)}</div>` : '<span class="muted">—</span>';
+        const from = [
+          f.scenario && `scenario ${f.scenario}`,
+          f.run && `run ${f.run}`,
+          f.area,
+        ].filter(Boolean);
+        return `<details class="finding" id="finding-${esc(f.id)}"><summary><code class="id">${esc(f.id)}</code>${esc(f.summary)} <span class="muted">(${esc(f.severity)} · ${esc(status)}${f.ticket ? ` · ${esc(f.ticket)}` : ""})</span></summary>
+          <div class="detail">
+            <div><h4>Steps</h4>${list(f.steps, "ol")}</div>
+            <div><h4>Expected</h4>${text(f.expected)}</div>
+            <div><h4>Actual</h4>${text(f.actual)}</div>
+            <div><h4>Status</h4>${esc(status)}${f.status ? "" : ' <span class="muted">(not set in the file)</span>'}<h4 style="margin-top:8px">Ticket</h4>${text(f.ticket)}${from.length ? `<h4 style="margin-top:8px">From</h4>${esc(from.join(" · "))}` : ""}</div>
+          </div>
+          ${f.note ? `<p><b>Note</b> ${esc(f.note)}</p>` : ""}
+          ${f.evidence?.length ? `<p><b>Evidence</b></p><ul style="margin:4px 0 0;padding-left:18px">${f.evidence.map(evidenceLink).join("")}</ul>` : ""}
+        </details>`;
+      }
+
+      const failLine = ({ run, result }) =>
+        `${run.date} · ${run.kind}${run.env ? ` · ${run.env}` : ""}${result.note ? `: ${result.note}` : ""}`;
+
+      function reasons(v) {
+        const out = [];
+        if (v.errors.length)
+          out.push([
+            "fail",
+            plural(v.errors.length, "file error", "file errors"),
+          ]);
+        if (v.failing.length) out.push(["fail", `${ids(v.failing)} failing`]);
+        if (v.unstable.length)
+          out.push(["warn", `${ids(v.unstable)} unstable`]);
+        if (v.partial.length)
+          out.push(["warn", `${ids(v.partial)} checked only partly`]);
+        if (v.uncoveredCriteria.length)
+          out.push([
+            "warn",
+            plural(
+              v.uncoveredCriteria.length,
+              "criterion unchecked",
+              "criteria unchecked",
+            ),
+          ]);
+        if (v.uncoveredRisks.length)
+          out.push([
+            "warn",
+            plural(
+              v.uncoveredRisks.length,
+              "risk unchecked",
+              "risks unchecked",
+            ),
+          ]);
+        if (v.noResult.length)
+          out.push(["warn", `${ids(v.noResult)} never run`]);
+        if (v.unfiledBugs.length)
+          out.push([
+            "fail",
+            plural(v.unfiledBugs.length, "bug not filed", "bugs not filed"),
+          ]);
+        if (v.recovered.length)
+          out.push([
+            "warn",
+            `${ids(v.recovered.map((r) => r.scenario))} passed after earlier fails`,
+          ]);
+        if (v.byHand.length) out.push(["", `${ids(v.byHand)} checked by hand`]);
+        if (v.skippedLast.length)
+          out.push(["", `${ids(v.skippedLast)} skipped in the last run`]);
+        if (v.level === "ready")
+          out.unshift(["pass", `${v.passing.length} checks pass`]);
+        return out;
+      }
+
+      const bar = (spec, v) =>
+        `<div class="bar">${(spec.data.scenarios ?? [])
+          .map((s) => {
+            const o = s.status === "dropped" ? null : v.eff[s.id]?.outcome;
+            return `<i title="${esc(s.id)}: ${esc(o ?? (s.status === "dropped" ? "dropped" : "no result"))}${o && v.eff[s.id].skippedLast ? " (skipped in the last run)" : ""}" style="${o ? `background:${COLOR[o]}` : ""}"></i>`;
+          })
+          .join("")}</div>`;
+
+      function overview(state) {
+        const rows = state.specs
+          .filter((s) => s.data)
+          .map((s) => ({ s, v: verdict(state, s) }))
+          .sort(
+            (a, b) =>
+              ({ fail: 0, attention: 1, ready: 2 })[a.v.level] -
+              { fail: 0, attention: 1, ready: 2 }[b.v.level],
+          );
+        const sum = (k) => rows.reduce((n, r) => n + r.v[k].length, 0);
+        const pw = state.playwright;
+        app.innerHTML = `${topnav("tickets")}<div class="eyebrow">${pw && !pw.missing && !pw.listOnly ? `Last Playwright run ${esc(new Date(pw.startTime).toLocaleString())}` : "No Playwright results loaded"}</div>
+          <h1>Test overview</h1>
+          <div class="tiles">
+            <div class="tile"><b>${rows.length}</b><span>tickets</span></div>
+            <div class="tile"><b class="ready">${sum("passing")}</b><span>checks passing</span></div>
+            <div class="tile"><b class="fail">${sum("failing")}</b><span>checks failing</span></div>
+            <div class="tile"><b class="attention">${rows.filter((r) => r.v.level !== "ready").length}</b><span>tickets need a look</span></div>
+          </div>
+          ${rows
+            .map(
+              ({ s, v }) => `<a class="card" href="#/${esc(s.data.ticket)}">
+                <div class="word ${v.level}">${WORD[v.level]}</div>
+                <div>
+                  <div class="eyebrow">${esc(s.data.ticket)} · ${esc(s.data.context?.area ?? "")} · ${esc(s.data.status)}</div>
+                  <h2>${esc(s.data.title)}</h2>
+                  ${s.data.summary ? `<p class="clamp">${esc(s.data.summary)}</p>` : ""}
+                  ${bar(s, v)}
+                  <div class="chips">${reasons(v)
+                    .map(([c, t]) => `<span class="chip ${c}">${esc(t)}</span>`)
+                    .join("")}</div>
+                </div>
+              </a>`,
+            )
+            .join("")}`;
+      }
+
+      function headline(state, spec, v) {
+        const live = (spec.data.scenarios ?? []).filter(
+          (s) => s.status !== "dropped",
+        );
+        const auto = live.filter((s) => s.kind === "automated");
+        const manual = live.filter((s) => s.kind === "manual");
+        let text = `${auto.filter((s) => v.eff[s.id]?.outcome === "pass").length} of ${auto.length} automated checks pass`;
+        if (manual.length)
+          text += `, ${manual.filter((s) => v.eff[s.id]).length} of ${manual.length} manual checks done`;
+        text += ".";
+        if (v.envs.length === 1) text += ` All results from ${v.envs[0]}.`;
+        if (v.envs.length > 1) text += ` Results from ${v.envs.join(" and ")}.`;
+        if (v.byHand.length)
+          text += ` ${ids(v.byHand)}: ${v.byHand.length === 1 ? BY_HAND : "checked by hand, not by their automated tests"}.`;
+        if (v.recovered.length)
+          text += ` ${ids(v.recovered.map((r) => r.scenario))} passed after earlier fails.`;
+        if (v.skippedLast.length)
+          text += ` ${ids(v.skippedLast)} skipped in the last run; ${v.skippedLast.length === 1 ? "its" : "their"} last real result counts.`;
+        const n = issues(v).length;
+        if (n) text += ` ${plural(n, "thing needs", "things need")} a look.`;
+        return text;
+      }
+
+      function issues(v) {
+        const out = [];
+        const item = (id, text, sub = "", extra = "") =>
+          `<div class="item"><code>${esc(id)}</code>${esc(text)}${sub ? `<span class="sub">${sub}</span>` : ""}${extra}</div>`;
+        // A scenario item opens that scenario in Coverage.
+        const scenarioItem = (s, sub = "", extra = "") =>
+          `<div class="item goto" data-goto="${esc(s.id)}" title="Open in Coverage"><code>${esc(s.id)}</code>${esc(s.title)}${sub ? `<span class="sub">${sub}</span>` : ""}${extra}</div>`;
+        if (v.errors.length)
+          out.push({
+            h: "The spec file has errors",
+            p: "Fix these first.",
+            items: v.errors.map((e) => `<div class="item">${esc(e)}</div>`),
+          });
+        if (v.failing.length)
+          out.push({
+            h: plural(v.failing.length, "check fails", "checks fail"),
+            p: "These ran and did not do what the ticket asks.",
+            items: v.failing.map((s) =>
+              scenarioItem(
+                s,
+                `${esc(v.eff[s.id].source)} · ${esc(v.eff[s.id].date)}${esc(skipNote(v.eff[s.id]))}`,
+              ),
+            ),
+          });
+        if (v.unstable.length)
+          out.push({
+            h: plural(
+              v.unstable.length,
+              "check is unstable",
+              "checks are unstable",
+            ),
+            p: "Flaky or blocked: the result can't be trusted yet.",
+            items: v.unstable.map((s) =>
+              scenarioItem(
+                s,
+                `${esc(v.eff[s.id].outcome)}${esc(skipNote(v.eff[s.id]))}`,
+              ),
+            ),
+          });
+        if (v.partial.length)
+          out.push({
+            h: plural(
+              v.partial.length,
+              "check was done only partly",
+              "checks were done only partly",
+            ),
+            p: "Checked only partly: a partial result does not count as a pass.",
+            items: v.partial.map((s) =>
+              scenarioItem(
+                s,
+                `${esc(v.eff[s.id].source)} · ${esc(v.eff[s.id].date)}${v.eff[s.id].note ? ` · ${esc(v.eff[s.id].note)}` : ""}${esc(skipNote(v.eff[s.id]))}`,
+              ),
+            ),
+          });
+        if (v.recovered.length)
+          out.push({
+            h: "Passed after earlier fails",
+            p: "They pass now. The earlier fails are listed so you can see what changed in between.",
+            items: v.recovered.map((r) =>
+              scenarioItem(
+                r.scenario,
+                `latest: pass (${esc(v.eff[r.scenario.id].source)})`,
+                `<ul class="notes">${r.fails.map((f) => `<li>fail · ${esc(failLine(f))}</li>`).join("")}</ul>`,
+              ),
+            ),
+          });
+        if (v.uncoveredCriteria.length)
+          out.push({
+            h: plural(
+              v.uncoveredCriteria.length,
+              "acceptance criterion has no check",
+              "acceptance criteria have no check",
+            ),
+            p: "Nothing active tests these parts of the ticket.",
+            items: v.uncoveredCriteria.map((c) => item(c.id, c.text)),
+          });
+        if (v.uncoveredRisks.length)
+          out.push({
+            h: plural(
+              v.uncoveredRisks.length,
+              "risk is no longer checked",
+              "risks are no longer checked",
+            ),
+            p: "Found during planning, but every scenario that covered them was dropped.",
+            items: v.uncoveredRisks.map((r) => {
+              const dropped = v.dropped.filter((s) =>
+                (s.risks ?? []).includes(r.id),
+              );
+              return item(
+                r.id,
+                `${r.text} (${r.level})`,
+                dropped.length
+                  ? `Was covered by ${esc(ids(dropped))}: ${esc(dropped[0].reason ?? "dropped")}`
+                  : "",
+              );
+            }),
+          });
+        if (v.noResult.length)
+          out.push({
+            h: plural(
+              v.noResult.length,
+              "check has never been done",
+              "checks have never been done",
+            ),
+            p: "Ready to run, but no result is recorded. A skip does not count as a result.",
+            items: v.noResult.map((s) =>
+              scenarioItem(
+                s,
+                `${esc(s.kind)}, ${esc(s.keep)}${v.onlySkipped[s.id] ? ` · skipped in the last run (${esc(v.onlySkipped[s.id].source)} · ${esc(v.onlySkipped[s.id].date)}), no real result yet` : ""}`,
+                s.kind === "manual" && s.steps?.length
+                  ? `<ol class="steps">${s.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol>`
+                  : "",
+              ),
+            ),
+          });
+        if (v.unfiledBugs.length)
+          out.push({
+            h: plural(
+              v.unfiledBugs.length,
+              "bug was found but not filed",
+              "bugs were found but not filed",
+            ),
+            p: "No ticket yet, and not accepted or fixed. Click one for the details.",
+            items: v.unfiledBugs.map(findingBlock),
+          });
+        if (v.warnings.length)
+          out.push({
+            h: plural(
+              v.warnings.length,
+              "warning in the spec file",
+              "warnings in the spec file",
+            ),
+            p: "From yarn testspec check. They don't block, but often mean lost or missing information.",
+            items: v.warnings.map((w) => `<div class="item">${esc(w)}</div>`),
+          });
+        return out;
+      }
+
+      function attentionTab(v) {
+        const list = issues(v);
+        const fine = v.passing;
+        return `${list.length ? list.map((i) => `<div class="issue"><h3>${i.h}</h3><p>${i.p}</p>${i.items.join("")}</div>`).join("") : '<div class="issue"><h3>Nothing needs a look</h3></div>'}
+          <details><summary>${plural(fine.length, "check is fine", "checks are fine")}</summary>${fine.map((s) => `<div class="line goto" data-goto="${esc(s.id)}"><span><span class="id">${esc(s.id)}</span>${esc(s.title)}</span><span class="muted">${esc(v.eff[s.id].outcome)} · ${esc(v.eff[s.id].source)}${v.eff[s.id].byHand ? ` · ${BY_HAND}` : ""}${esc(skipNote(v.eff[s.id]))}</span></div>`).join("")}</details>
+          ${v.dropped.length ? `<details><summary>${plural(v.dropped.length, "scenario was dropped", "scenarios were dropped")}</summary>${v.dropped.map((s) => `<div class="line"><span><span class="id">${esc(s.id)}</span>${esc(s.title)}</span><span class="muted">${esc(s.reason ?? "")}</span></div>`).join("")}</details>` : ""}`;
+      }
+
+      const square = (s, v) =>
+        s.status === "dropped"
+          ? '<span class="sq dropped"></span>'
+          : v.eff[s.id]
+            ? `<span class="sq" style="background:${COLOR[v.eff[s.id].outcome]}"></span>`
+            : '<span class="sq none"></span>';
+
+      // A requirement id from a ticket scenario, with its title and a link into its feature file.
+      function requirementItem(id) {
+        for (const f of last?.features?.features ?? []) {
+          const r = (f.data?.requirements ?? []).find((x) => x.id === id);
+          if (r)
+            return {
+              id,
+              text: r.title,
+              href: `#/features/${encodeURIComponent(f.data.feature)}/${encodeURIComponent(id)}`,
+            };
+        }
+        return { id, text: "(not in any feature file)" };
+      }
+
+      function coverageTab(spec, v) {
+        const d = spec.data;
+        const scenarios = d.scenarios ?? [];
+        const cols = scenarios.length + 2;
+        const cls = (s) => (s.id === selected ? "on" : "");
+        const state = (linked) => {
+          if (!linked.length) return '<span class="fail">✗ none</span>';
+          const o = linked.map((s) => v.eff[s.id]?.outcome);
+          if (o.includes("fail")) return '<span class="fail">✗ failing</span>';
+          return o.every((x) => x === "pass")
+            ? '<span class="ready">✓ passing</span>'
+            : '<span class="attention">◐ partial</span>';
+        };
+        const row = (
+          it,
+          field,
+          extra = "",
+        ) => `<tr><th class="rowhead"><span class="id muted">${it.href ? `<a href="${esc(it.href)}">${esc(it.id)}</a>` : esc(it.id)}</span>${esc(it.text)}${extra}</th>
+          ${scenarios.map((s) => `<td class="cell ${cls(s)}" data-s="${esc(s.id)}">${(s[field] ?? []).includes(it.id) ? square(s, v) : ""}</td>`).join("")}
+          <td style="white-space:nowrap">${state(v.coveredBy(field, it.id))}</td></tr>`;
+        const group = (label, items, field, extra) =>
+          `<tr class="group"><td colspan="${cols}">${label}</td></tr>${items.length ? items.map((it) => row(it, field, extra?.(it))).join("") : `<tr><td colspan="${cols}" class="muted">None recorded.</td></tr>`}`;
+        const requirements = [
+          ...new Set(scenarios.flatMap((x) => x.requirements ?? [])),
+        ].map(requirementItem);
+        const s = scenarios.find((x) => x.id === selected);
+        return `<div class="panel"><table>
+            <thead><tr><th class="rowhead"></th>${scenarios.map((x) => `<th class="${cls(x)}" data-s="${esc(x.id)}" title="${esc(x.title)}">${esc(x.id)}<div class="muted" style="font-weight:400">${x.kind === "manual" ? "man" : "auto"}</div></th>`).join("")}<th class="rowhead">State</th></tr></thead>
+            <tbody>${group("Acceptance criteria", d.criteria ?? [], "criteria")}${group("Risks", d.risks ?? [], "risks", (r) => ` <span class="chip ${r.level === "high" ? "fail" : r.level === "medium" ? "warn" : ""}">${esc(r.level)}</span>`)}${requirements.length ? group(`Feature requirements<span class="group-note">State from this ticket's runs. The Features page counts only enabled, annotated tests in the suite, so it can differ.</span>`, requirements, "requirements") : ""}
+            <tr class="group"><td colspan="${cols}">Latest result</td></tr>
+            <tr><th class="rowhead">All scenarios</th>${scenarios.map((x) => `<td class="cell ${cls(x)}" data-s="${esc(x.id)}">${square(x, v)}</td>`).join("")}<td></td></tr></tbody>
+          </table></div>
+          <p class="muted" style="font-size:14px">Click a column to see that scenario.</p>
+          ${
+            s
+              ? `<div class="issue" id="scenario-detail">${scenarioCard(spec, s, v)}</div>`
+              : ""
+          }`;
+      }
+
+      // A scenario's header and detail, shared by the Coverage and Tests tabs.
+      function scenarioCard(spec, s, v) {
+        const e = v.eff[s.id];
+        return `<h3><span class="id">${esc(s.id)}</span>${esc(s.title)}</h3>
+                <p>${esc(s.kind)} · ${esc(s.keep)} · ${esc(s.status)}${s.priority ? ` · ${esc(s.priority)}` : ""}${e ? ` · latest: ${esc(e.outcome)} (${esc(e.source)})${esc(skipNote(e))}` : " · no result yet"}</p>
+                ${
+                  s.requirements?.length
+                    ? `<p>Requirements: ${s.requirements
+                        .map(requirementItem)
+                        .map((r) =>
+                          r.href
+                            ? `<a href="${esc(r.href)}">${esc(r.id)}</a>`
+                            : esc(r.id),
+                        )
+                        .join(", ")}</p>`
+                    : ""
+                }
+                ${e?.byHand ? `<p><span class="chip warn">${BY_HAND}</span></p>` : ""}
+                ${s.reason ? `<p>${esc(s.reason)}</p>` : ""}
+                ${scenarioDetail(spec, s)}`;
+      }
+
+      function scenarioDetail(spec, s) {
+        const showTechnical = technical.has(s.id) && s.automation?.steps;
+        const toggle = s.automation?.steps
+          ? `<span class="toggle"><button data-steps="${esc(s.id)}" data-view="manual" aria-pressed="${!showTechnical}">Manual</button><button data-steps="${esc(s.id)}" data-view="technical" aria-pressed="${!!showTechnical}">Technical</button></span>`
+          : "";
+        const pw = spec.playwright?.[s.id] ?? [];
+        const results = history(spec, s.id).reverse();
+        return `<div class="detail">
+            <div><h4>Preconditions</h4>${list(s.preconditions)}</div>
+            <div><div class="steps-head"><h4>Steps</h4>${toggle}</div>${showTechnical ? list(s.automation.steps, "ol") : list(s.steps, "ol")}</div>
+            <div><h4>Expected</h4>${list(s.expected)}</div>
+            ${s.automation ? `<div><h4>Automation</h4><div style="font-family:var(--mono);font-size:13px;word-break:break-all">${esc(s.automation.file)} › ${esc(s.automation.test ?? "")}</div>${s.automation.needs ? `<div class="muted" style="font-size:14px">needs: ${esc(s.automation.needs.join(", "))}</div>` : ""}</div>` : ""}
+          </div>
+          <h4 style="margin:18px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">Results</h4>
+          ${pw
+            .map(
+              (t) =>
+                `<div class="result"><span class="chip ${CHIP[NORMAL[t.status]] ?? ""}">${esc(NORMAL[t.status])}</span> <span class="muted">latest Playwright run · ${esc(t.projects.join(", "))} · ${(t.duration / 1000).toFixed(1)}s</span>${t.attachments
+                  .filter((a) => /\.(webm|mp4|png)$/.test(a))
+                  .map(evidence)
+                  .join("")}</div>`,
+            )
+            .join("")}
+          ${results.map(({ run, result }) => `<div class="result"><span class="chip ${CHIP[NORMAL[result.outcome]] ?? ""}">${esc(result.outcome)}</span> <span class="muted">${esc(run.date)} · ${esc(run.kind)}${run.env ? ` · ${esc(run.env)}` : ""}${run.by ? ` · ${esc(run.by)}` : ""}${result.duration ? ` · ${esc(result.duration)}` : ""}</span>${result.note ? `<div>${esc(result.note)}</div>` : ""}${(result.evidence ?? []).map(evidence).join("")}</div>`).join("")}
+          ${!pw.length && !results.length ? '<span class="muted">No results recorded.</span>' : ""}`;
+      }
+
+      function historyTab(state, spec) {
+        const d = spec.data;
+        const titles = Object.fromEntries(
+          (d.scenarios ?? []).map((s) => [s.id, s.title]),
+        );
+        const chips = (results) =>
+          `<div class="chips">${results
+            .map((r) => {
+              const o = NORMAL[r.outcome] ?? r.outcome;
+              return `<span class="chip ${CHIP[o] ?? ""}" title="${esc(titles[r.scenario])}">${MARK[o] ?? ""} ${esc(r.scenario)}</span>`;
+            })
+            .join("")}</div>`;
+        const events = byDate(d.runs).map((run) => {
+          const results = run.results ?? [];
+          const notes = results.filter(
+            (r) => r.note || NORMAL[r.outcome] !== "pass",
+          );
+          const findings = (d.findings ?? []).filter((f) => f.run === run.id);
+          return `<div class="event"><div class="eyebrow">${esc(run.date)} · ${run.env ? esc(run.env) : "env unknown"} · ${run.build ? esc(run.build) : "build unknown"}${run.by ? ` · ${esc(run.by)}` : ""}</div>
+            <h3>${esc(run.kind[0].toUpperCase() + run.kind.slice(1))} run: ${results.filter((r) => r.outcome === "pass").length} of ${results.length} passed</h3>
+            ${chips(results)}
+            ${notes.length ? `<ul class="notes">${notes.map((r) => `<li><b>${esc(r.scenario)}</b> ${esc(r.outcome)}${r.note ? `: ${esc(r.note)}` : ""}</li>`).join("")}</ul>` : ""}
+            ${findings.map(findingBlock).join("")}</div>`;
+        });
+        const pw = Object.entries(spec.playwright ?? {});
+        if (pw.length && state.playwright?.startTime) {
+          const results = pw.map(([id, tests]) => ({
+            scenario: id,
+            outcome: tests.some((t) => t.status === "failed")
+              ? "fail"
+              : tests.some((t) => t.status === "flaky")
+                ? "flaky"
+                : tests.every((t) => t.status === "skipped")
+                  ? "skip"
+                  : "pass",
+          }));
+          events.push(`<div class="event"><div class="eyebrow">${esc(new Date(state.playwright.startTime).toLocaleString())} · latest Playwright run</div>
+            <h3>Regression suite: ${results.filter((r) => r.outcome === "pass").length} of ${results.length} passed</h3>${chips(results)}</div>`);
+        }
+        const loose = (d.findings ?? []).filter((f) => !f.run);
+        if (loose.length) {
+          events.push(`<div class="event"><div class="eyebrow">Not tied to a run</div><h3>${plural(loose.length, "finding", "findings")}</h3>
+            ${loose.map(findingBlock).join("")}</div>`);
+        }
+        return events.length
+          ? `<div class="timeline">${events.join("")}</div>`
+          : '<p class="muted">No runs yet.</p>';
+      }
+
+      function testsTab(v, spec) {
+        const scenarios = spec.data.scenarios ?? [];
+        // Dropped scenarios go last so the work still to do reads first.
+        const rows = [
+          ...scenarios.filter((s) => s.status !== "dropped"),
+          ...scenarios.filter((s) => s.status === "dropped"),
+        ];
+        if (!rows.length) return '<p class="muted">No scenarios.</p>';
+        return `<div class="panel"><table>
+            <thead><tr><th class="rowhead">Scenario</th><th>Kind</th><th>Keep</th><th>Status</th><th>Priority</th><th>Latest</th></tr></thead>
+            <tbody>${rows
+              .map((s) => {
+                const e = v.eff[s.id];
+                const open = s.id === selected;
+                return `<tr class="goto${s.status === "dropped" ? " muted" : ""}" data-s="${esc(s.id)}" aria-expanded="${open}"><th class="rowhead"><span class="id">${esc(s.id)}</span>${esc(s.title)}</th>
+                  <td>${esc(s.kind)}</td><td>${esc(s.keep)}</td><td>${esc(s.status)}</td><td>${esc(s.priority ?? "")}</td>
+                  <td style="white-space:nowrap">${square(s, v)} ${e ? esc(e.outcome) : '<span class="muted">none</span>'}</td></tr>${open ? `<tr><td colspan="6"><div class="issue" id="scenario-detail">${scenarioCard(spec, s, v)}</div></td></tr>` : ""}`;
+              })
+              .join("")}</tbody>
+          </table></div>
+          <p class="muted" style="font-size:14px">Click a row to open or close that scenario.</p>`;
+      }
+
+      function findingsTab(spec) {
+        const findings = spec.data.findings ?? [];
+        if (!findings.length) return '<p class="muted">No findings.</p>';
+        const groups = [
+          ["bug", "Bugs"],
+          ["ux", "UX"],
+          ["visual", "Visual"],
+          ["question", "Questions"],
+        ];
+        return groups
+          .map(([severity, label]) => {
+            const items = findings.filter((f) => f.severity === severity);
+            return items.length
+              ? `<div class="issue"><h3>${label} <span class="muted">(${items.length})</span></h3>${items.map(findingBlock).join("")}</div>`
+              : "";
+          })
+          .join("");
+      }
+
+      function questionsTab(v) {
+        const group = (h, items) =>
+          items.length
+            ? `<div class="issue"><h3>${h}</h3>${items
+                .map(
+                  (q) =>
+                    `<div class="item">${esc(questionText(q))}${typeof q === "object" && q.answer ? `<span class="sub">${esc(q.answer)}</span>` : ""}</div>`,
+                )
+                .join("")}</div>`
+            : "";
+        return v.openQuestions.length || v.decided.length
+          ? `${group("Open", v.openQuestions)}${group("Decided", v.decided)}`
+          : '<p class="muted">No questions.</p>';
+      }
+
+      function ticket(state, spec) {
+        const d = spec.data;
+        const v = verdict(state, spec);
+        const tabs = [
+          ["attention", "Needs a look", issues(v).length],
+          ["tests", "Tests", (d.scenarios ?? []).length],
+          ["coverage", "Coverage", null],
+          ["history", "History", (d.runs ?? []).length],
+          ["findings", "Findings", (d.findings ?? []).length],
+          ["questions", "Questions", v.openQuestions.length],
+        ];
+        const body = {
+          attention: () => attentionTab(v),
+          tests: () => testsTab(v, spec),
+          coverage: () => coverageTab(spec, v),
+          history: () => historyTab(state, spec),
+          findings: () => findingsTab(spec),
+          questions: () => questionsTab(v),
+        }[tab]();
+        app.innerHTML = `<a href="#/">← Overview</a>
+          <div class="eyebrow" style="margin-top:18px">${esc(d.ticket)} · ${esc(d.context?.area ?? "")} · ${esc(d.status)}${(d.links ?? []).map((l) => ` · ${/^https?:/.test(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>` : esc(`${l.label} ${l.url}`)}`).join("")}</div>
+          <h1>${esc(d.title)}</h1>
+          ${d.summary ? `<p class="summary">${esc(d.summary)}</p>` : '<p class="summary muted">No summary in this file yet.</p>'}
+          <div class="band ${v.level}"><span class="word ${v.level}">${WORD[v.level]}</span><p>${esc(headline(state, spec, v))}</p></div>
+          <div style="margin-top:14px">${bar(spec, v)}</div>
+          <div class="tabs" role="tablist">${tabs.map(([k, label, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${label}${n ? `<span class="count">${n}</span>` : ""}</button>`).join("")}</div>
+          ${body}`;
+      }
+
+      const topnav = (current) =>
+        `<nav class="topnav"><a href="#/" ${current === "tickets" ? 'aria-current="page"' : ""}>Tickets</a><a href="#/features" ${current === "features" ? 'aria-current="page"' : ""}>Features</a></nav>`;
+
+      const OUTCOME_ORDER = [
+        "pass",
+        "fail",
+        "flaky",
+        "skip",
+        "disabled",
+        "none",
+      ];
+      // Disabled = test.fixme / test.skip in the code; "skip" = skipped in the run itself.
+      const outcomeOf = (t) =>
+        t.skipped ? "disabled" : t.result ? NORMAL[t.result.status] : "none";
+      const OUTCOME_LABEL = {
+        none: "no result",
+        disabled: "disabled (fixme/skip)",
+      };
+      const marks = (tests) =>
+        tests.length
+          ? `<span class="marks">${tests
+              .map(outcomeOf)
+              .sort(
+                (a, b) => OUTCOME_ORDER.indexOf(a) - OUTCOME_ORDER.indexOf(b),
+              )
+              .map(
+                (o) =>
+                  `<i class="${o}" style="${COLOR[o] ? `background:${COLOR[o]}` : ""}" title="${OUTCOME_LABEL[o] ?? o}"></i>`,
+              )
+              .join("")}</span>`
+          : '<span class="muted">—</span>';
+      const tally = (tests) => {
+        const n = {};
+        tests.forEach((t) => (n[outcomeOf(t)] = (n[outcomeOf(t)] ?? 0) + 1));
+        return OUTCOME_ORDER.filter((o) => n[o])
+          .map((o) => `${n[o]} ${o === "none" ? "no result" : MARK[o]}`)
+          .join(" · ");
+      };
+
+      // One pass over the payload: which tests, scenarios and manual checks belong to each requirement.
+      function featureModel(payload) {
+        const features = (payload?.features ?? []).filter((f) => f.data);
+        const reqs = new Map();
+        for (const f of features) {
+          for (const r of f.data.requirements ?? []) {
+            reqs.set(r.id, {
+              feature: f,
+              req: r,
+              tests: [],
+              manual: [],
+              scenarios: [],
+              planned: [],
+            });
+          }
+          for (const m of f.data.manual ?? [])
+            reqs.get(m.requirement)?.manual.push(m);
+        }
+        const tests = payload?.tests ?? [];
+        for (const t of tests) {
+          for (const id of new Set(t.links.map((l) => l.requirement))) {
+            reqs.get(id)?.tests.push(t);
+          }
+        }
+        for (const link of payload?.scenarios ?? []) {
+          for (const id of link.scenario.requirements ?? []) {
+            reqs.get(id)?.scenarios.push(link);
+          }
+        }
+        for (const p of payload?.planned ?? []) {
+          for (const id of p.requirements ?? []) reqs.get(id)?.planned.push(p);
+        }
+        const linked = (t) => t.links.some((l) => reqs.has(l.requirement));
+        return { features, reqs, tests, linked };
+      }
+
+      function featureStats(model, f) {
+        const own = (f.data.requirements ?? []).map((r) =>
+          model.reqs.get(r.id),
+        );
+        const tests = [...new Set(own.flatMap((x) => x.tests))];
+        const files = new Set(tests.map((t) => t.file));
+        const active = own.filter((x) => x.req.status === "active");
+        const enabled = (x) => x.tests.filter((t) => !t.skipped);
+        // An automated scenario's tests are already in x.tests (via "scenario" links), so only a
+        // manual scenario counts on its own; a disabled test checks nothing.
+        const checked = (x) =>
+          enabled(x).length ||
+          x.manual.length ||
+          x.scenarios.some(
+            ({ scenario: s }) =>
+              s.kind === "manual" &&
+              s.keep === "regression" &&
+              s.status === "ready",
+          );
+        const onlyDisabled = (x) => x.tests.length > 0 && !checked(x);
+        const passing = (x) =>
+          enabled(x).length > 0 &&
+          enabled(x).every(
+            (t) => t.result && NORMAL[t.result.status] === "pass",
+          );
+        return {
+          own,
+          tests,
+          active,
+          covered: active.filter(checked),
+          disabledOnly: active.filter(onlyDisabled),
+          passing: active.filter(passing),
+          checked,
+          onlyDisabled,
+          unlinked: model.tests.filter(
+            (t) => files.has(t.file) && !model.linked(t),
+          ),
+        };
+      }
+
+      function sourceLine(payload) {
+        const inv = payload?.inventory;
+        const pw = payload?.playwright;
+        return [
+          inv && !inv.missing
+            ? `Tests: ${esc(inv.source)} (${esc(new Date(inv.created).toLocaleString())})`
+            : "No test inventory: start the viewer with --inventory to see tests",
+          pw && !pw.missing && !pw.listOnly
+            ? `Results: ${esc(new Date(pw.startTime).toLocaleString())}`
+            : "No Playwright results loaded",
+        ].join(" · ");
+      }
+
+      const noInventory = (payload) => !!payload?.inventory?.missing;
+      const inventoryBanner = (payload) =>
+        noInventory(payload)
+          ? `<div class="banner"><b>No test inventory loaded, so test coverage is unknown.</b> Make one with <code>yarn testspec inventory</code> and start the viewer with <code>--inventory test-results/inventory.json</code>. Until then coverage numbers are not shown.</div>`
+          : "";
+      const pilotBanner = (payload) =>
+        payload?.pilotMapping
+          ? `<div class="banner"><b>Temporary pilot mapping.</b> Links marked "pilot" come from ${esc(payload.pilotMapping)}, not from annotations on the tests. Remove the flag once the annotations are in place.</div>`
+          : "";
+
+      function featuresOverview(state) {
+        const payload = state.features;
+        const model = featureModel(payload);
+        const rows = model.features.map((f) => ({
+          f,
+          st: featureStats(model, f),
+        }));
+        const unknown = noInventory(payload);
+        const loose = model.tests.filter((t) => !model.linked(t));
+        const tags = {};
+        loose.forEach((t) =>
+          (t.tags.length ? t.tags : ["(no tag)"]).forEach(
+            (tag) => (tags[tag] = (tags[tag] ?? 0) + 1),
+          ),
+        );
+        const topTags = Object.entries(tags)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+          .map(([tag, n]) => `${esc(tag)} ${n}`)
+          .join(", ");
+        app.innerHTML = `${topnav("features")}<div class="eyebrow">${sourceLine(payload)}</div>
+          <h1>Features</h1>
+          ${inventoryBanner(payload)}
+          ${pilotBanner(payload)}
+          ${
+            rows.length
+              ? `<div class="panel" style="margin-top:20px"><table class="ftable">
+            <thead><tr><th class="rowhead">Feature</th><th>Requirements</th><th>With a check</th><th>Passing</th><th>Tests</th><th>Manual</th><th class="rowhead">Latest outcome</th><th>Without req.</th></tr></thead>
+            <tbody>${rows
+              .map(
+                ({ f, st }) => `<tr>
+                <th class="rowhead"><a href="#/features/${esc(f.data.feature)}">${esc(f.data.title)}</a><div class="muted" style="font-size:13px">${esc(f.data.feature)} · ${esc(f.data.code)}${f.errors.length ? ` · <span class="fail">${plural(f.errors.length, "error", "errors")}</span>` : ""}</div></th>
+                <td class="num">${st.own.length}<div class="muted" style="font-size:12px">${st.own.filter((x) => x.req.status === "planned").length} planned</div></td>
+                ${
+                  unknown
+                    ? '<td class="num muted">—</td><td class="num muted">—</td><td class="num muted">—</td>'
+                    : `<td class="num ${st.covered.length < st.active.length ? "attention" : "ready"}">${st.covered.length}/${st.active.length}${st.disabledOnly.length ? `<div class="attention" style="font-size:12px">${st.disabledOnly.length} only disabled tests</div>` : ""}</td>
+                <td class="num">${st.passing.length}/${st.active.length}</td>
+                <td class="num">${st.tests.length}</td>`
+                }
+                <td class="num">${(f.data.manual ?? []).length}</td>
+                <td>${unknown ? '<span class="muted">unknown</span>' : `${marks(st.tests)}<div class="muted" style="font-size:12px">${tally(st.tests)}</div>`}</td>
+                <td class="num ${unknown ? "muted" : ""}">${unknown ? "—" : st.unlinked.length}</td></tr>`,
+              )
+              .join("")}
+              <tr><th class="rowhead muted">(no feature)</th><td></td><td></td><td></td><td class="num ${unknown ? "muted" : ""}">${unknown ? "—" : loose.length}</td><td></td><td class="muted" style="font-size:13px" colspan="2">${topTags}</td></tr>
+            </tbody></table></div>`
+              : '<p class="muted">No feature files in testspecs/features/.</p>'
+          }`;
+      }
+
+      function featureDetail(state, name, openReq) {
+        const payload = state.features;
+        const model = featureModel(payload);
+        const f = model.features.find((x) => x.data.feature === name);
+        if (!f) {
+          app.innerHTML = `${topnav("features")}<p>No feature ${esc(name)}. <a href="#/features">All features</a></p>`;
+          return;
+        }
+        const d = f.data;
+        const st = featureStats(model, f);
+        const unknown = noInventory(payload);
+        const testLine = (t) => {
+          const o = outcomeOf(t);
+          const via = [
+            ...new Set(
+              t.links
+                .filter((l) => model.reqs.has(l.requirement))
+                .map((l) => l.via),
+            ),
+          ];
+          const from = t.scenarios.map((s) => `${s.ticket} ${s.scenario}`);
+          return `<div class="line"><span><span class="chip ${CHIP[o] ?? ""}">${esc(OUTCOME_LABEL[o] ?? o)}</span> ${esc(t.title)}<span class="sub muted" style="display:block;font-size:13px;font-family:var(--mono)">${esc(t.file)}</span></span><span class="muted" style="white-space:nowrap">${t.result ? `${(t.result.duration / 1000).toFixed(1)}s · ` : ""}${esc(via.join(", "))}${from.length ? ` ← ${esc(from.join(", "))}` : ""}</span></div>`;
+        };
+        const reqBlock = (x) => {
+          const r = x.req;
+          const tickets = r.tickets ?? [];
+          const gap = !unknown && r.status === "active" && !st.checked(x);
+          const disabledOnly = r.status === "active" && st.onlyDisabled(x);
+          const otherScenarios = x.scenarios.filter(
+            ({ scenario: s }) =>
+              !String(s.automation?.file ?? "").startsWith("tests/_pending/"),
+          );
+          return `<details class="req" id="req-${esc(r.id)}" data-status="${esc(r.status)}"${r.id === openReq ? " open" : ""}><summary><code class="id">${esc(r.id)}</code><span class="grow">${esc(r.title)}${r.status !== "active" ? ` <span class="chip">${esc(r.status)}</span>` : ""}</span>
+              <span class="muted">${unknown ? "tests unknown" : `${x.tests.length} test${x.tests.length === 1 ? "" : "s"}`}</span>${unknown ? "" : marks(x.tests)}
+              ${x.manual.length ? `<span class="muted">${x.manual.length} manual</span>` : ""}
+              ${x.planned.length ? `<span class="chip" title="Tests in tests/_pending/ are not counted here until they are promoted to the suite.">${x.planned.length} in _pending, not counted yet</span>` : ""}
+              ${disabledOnly ? '<span class="chip warn">only disabled tests</span>' : gap ? '<span class="chip warn">no check</span>' : ""}
+              <span class="muted" style="white-space:nowrap">${esc(tickets.join(", "))}</span></summary>
+            ${x.tests.map(testLine).join("")}
+            ${x.manual.map((m) => `<div class="line"><span><span class="id">${esc(m.id)}</span>${esc(m.title)}</span><span class="muted">${esc(lastManual(d, m.id))}</span></div>`).join("")}
+            ${x.planned.map((p) => `<div class="line"><span><span class="id">${esc(p.ticket)} ${esc(p.id)}</span>${esc(p.title)}</span><span class="muted">planned · ${esc(p.file)}</span></div>`).join("")}
+            ${otherScenarios.map(({ ticket: tk, scenario: s }) => `<div class="line"><span><span class="id"><a href="#/${esc(tk)}">${esc(tk)}</a> ${esc(s.id)}</span>${esc(s.title)}</span><span class="muted">${esc(s.kind)} · ${esc(s.keep)} · ${esc(s.status)}</span></div>`).join("")}
+            ${r.source ? `<div class="line"><span class="muted">Source</span><span class="muted" style="font-size:13px">${esc(r.source)}</span></div>` : ""}
+            ${!unknown && !x.tests.length && !x.manual.length && !x.planned.length && !otherScenarios.length ? '<p class="muted" style="margin:10px 0 0">Nothing checks this requirement yet.</p>' : ""}
+          </details>`;
+        };
+        app.innerHTML = `${topnav("features")}<a href="#/features">← Features</a>
+          <div class="eyebrow" style="margin-top:18px">${esc(d.feature)} · ${esc(d.code)}${Object.entries(
+            d.context ?? {},
+          )
+            .map(([k, v]) => ` · ${esc(k)}: ${esc(v)}`)
+            .join("")}</div>
+          <h1>${esc(d.title)}</h1>
+          ${d.summary ? `<p class="summary">${esc(d.summary)}</p>` : ""}
+          <div class="eyebrow">${sourceLine(payload)}</div>
+          ${inventoryBanner(payload)}
+          ${pilotBanner(payload)}
+          <div class="tiles">
+            <div class="tile"><b>${st.own.length}</b><span>requirements</span></div>
+            ${
+              unknown
+                ? `<div class="tile"><b class="muted">—</b><span>active requirements with a test or manual check (unknown without inventory)</span></div>
+            <div class="tile"><b class="muted">—</b><span>tests (unknown without inventory)</span></div>`
+                : `<div class="tile"><b class="${st.covered.length < st.active.length ? "attention" : "ready"}">${st.covered.length}/${st.active.length}</b><span>active requirements with a test or manual check${st.disabledOnly.length ? ` · <span class="attention">${st.disabledOnly.length} only disabled tests</span>` : ""}</span></div>
+            <div class="tile"><b>${st.passing.length}/${st.active.length}</b><span>active requirements whose tests all passed in the latest run</span></div>
+            <div class="tile"><b>${st.tests.length}</b><span>tests · ${tally(st.tests) || "none"}</span></div>
+            <div class="tile"><b>${st.unlinked.length}</b><span>tests in these files without a requirement</span></div>`
+            }
+          </div>
+          ${f.errors.length || f.warnings.length ? `<div class="issue"><h3>${plural(f.errors.length, "error", "errors")}, ${plural(f.warnings.length, "warning", "warnings")} in the feature file</h3><p>From yarn testspec check.</p>${[...f.errors.map((e) => `<div class="item fail">${esc(e)}</div>`), ...f.warnings.map((w) => `<div class="item">${esc(w)}</div>`)].join("")}</div>` : ""}
+          ${st.own.map(reqBlock).join("")}
+          ${unknown ? "" : `<details><summary>${plural(st.unlinked.length, "test", "tests")} in these files without a requirement</summary>${st.unlinked.map(testLine).join("") || '<p class="muted">None.</p>'}</details>`}`;
+        // Scroll once per link, not on every live reload.
+        if (openReq && scrolledTo !== location.hash) {
+          scrolledTo = location.hash;
+          document
+            .getElementById(`req-${openReq}`)
+            ?.scrollIntoView({ block: "start" });
+        }
+      }
+
+      function lastManual(d, id) {
+        const runs = byDate(d.runs).filter((run) =>
+          (run.results ?? []).some((r) => r.scenario === id),
+        );
+        const run = runs[runs.length - 1];
+        if (!run) return "never run";
+        const r = run.results.find((x) => x.scenario === id);
+        return `last ${run.date}${run.env ? ` ${run.env}` : ""}: ${r.outcome}`;
+      }
+
+      function render(state) {
+        last = state;
+        // A new page starts at the top; live reloads and tab switches keep the hash and the scroll.
+        if (location.hash !== shownHash) {
+          shownHash = location.hash;
+          scrolledTo = null;
+          window.scrollTo(0, 0);
+        }
+        const route = location.hash.match(
+          /^#\/features(?:\/([^/]+)(?:\/([^/]+))?)?$/,
+        );
+        if (route) {
+          shownTicket = null;
+          route[1]
+            ? featureDetail(
+                state,
+                decodeURIComponent(route[1]),
+                route[2] && decodeURIComponent(route[2]),
+              )
+            : featuresOverview(state);
+          return;
+        }
+        const key = ticketFromHash();
+        if (key !== shownTicket) {
+          shownTicket = key;
+          tab = "attention";
+          selected = null;
+        }
+        const spec = key && state.specs.find((s) => s.data?.ticket === key);
+        spec ? ticket(state, spec) : overview(state);
+      }
+
+      app.addEventListener("click", (e) => {
+        const view = e.target.closest("[data-steps]");
+        if (view) {
+          view.dataset.view === "technical"
+            ? technical.add(view.dataset.steps)
+            : technical.delete(view.dataset.steps);
+          render(last);
+          return;
+        }
+        if (e.target.closest("video, a, details.finding")) return;
+        const go = e.target.closest("[data-goto]");
+        if (go) {
+          tab = "coverage";
+          selected = go.dataset.goto;
+          render(last);
+          document
+            .getElementById("scenario-detail")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        const t = e.target.closest("[data-tab]");
+        if (t) {
+          tab = t.dataset.tab;
+          render(last);
+          return;
+        }
+        const c = e.target.closest("[data-s]");
+        if (c) {
+          selected = selected === c.dataset.s ? null : c.dataset.s;
+          render(last);
+        }
+      });
+      start(render);
+    </script>
+  </body>
+</html>

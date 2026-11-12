@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Test verdict</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --soft: #f5f5f7;
+        --ink: #111114;
+        --muted: #6e6e76;
+        --line: #e6e6ea;
+        --ready: #157f4b;
+        --ready-bg: #e7f6ee;
+        --attention: #b25e00;
+        --attention-bg: #fff3e0;
+        --fail: #c4271b;
+        --fail-bg: #fdeceb;
+        --link: #3555d6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101012;
+          --soft: #1a1a1d;
+          --ink: #f2f2f4;
+          --muted: #9b9ba3;
+          --line: #2a2a2f;
+          --ready: #5fd49a;
+          --ready-bg: #142b20;
+          --attention: #ffb35c;
+          --attention-bg: #33240f;
+          --fail: #ff7d72;
+          --fail-bg: #351715;
+          --link: #8ea4ff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      main {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 40px 16px 96px;
+      }
+      a {
+        color: var(--link);
+        text-decoration: none;
+      }
+      .eyebrow {
+        font-size: 13px;
+        color: var(--muted);
+        letter-spacing: 0.02em;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 170px 1fr;
+        gap: 20px;
+        align-items: baseline;
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+        color: inherit;
+      }
+      .row:hover .title {
+        text-decoration: underline;
+      }
+      .word {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .ready {
+        color: var(--ready);
+      }
+      .attention {
+        color: var(--attention);
+      }
+      .fail {
+        color: var(--fail);
+      }
+      .title {
+        font-weight: 600;
+      }
+      .why {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .hero {
+        border-radius: 16px;
+        padding: 28px;
+        margin: 12px 0 36px;
+      }
+      .hero.ready {
+        background: var(--ready-bg);
+      }
+      .hero.attention {
+        background: var(--attention-bg);
+      }
+      .hero.fail {
+        background: var(--fail-bg);
+      }
+      .hero .big {
+        font-size: 44px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+      .hero p {
+        color: var(--ink);
+        font-size: 19px;
+        margin: 12px 0 0;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 4px 0 0;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin: 40px 0 14px;
+      }
+      .issue {
+        display: grid;
+        grid-template-columns: 36px 1fr;
+        gap: 14px;
+        padding: 18px 0;
+        border-top: 1px solid var(--line);
+      }
+      .num {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        background: var(--soft);
+      }
+      .issue h3 {
+        margin: 2px 0 4px;
+        font-size: 19px;
+      }
+      .issue p {
+        margin: 0 0 8px;
+        color: var(--muted);
+      }
+      .items {
+        list-style: none;
+        padding: 0;
+        margin: 8px 0 0;
+      }
+      .items li {
+        padding: 8px 12px;
+        background: var(--soft);
+        border-radius: 8px;
+        margin-bottom: 6px;
+      }
+      .items code {
+        font-weight: 700;
+        margin-right: 8px;
+        font-family: inherit;
+      }
+      .items .sub {
+        display: block;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .items .check li,
+      .check li {
+        padding: 0 0 0 26px;
+        background: none;
+        border-radius: 0;
+        list-style: none;
+        position: relative;
+        padding-left: 26px;
+        margin: 4px 0;
+      }
+      .check li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 4px;
+        width: 14px;
+        height: 14px;
+        border: 2px solid var(--muted);
+        border-radius: 4px;
+      }
+      .check {
+        padding: 0;
+        margin: 8px 0 0;
+      }
+      details {
+        border-top: 1px solid var(--line);
+        padding: 14px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .ok {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .ok span:last-child {
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .facts {
+        margin-top: 48px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      @media (max-width: 640px) {
+        .row {
+          grid-template-columns: 1fr;
+          gap: 2px;
+        }
+        .hero .big {
+          font-size: 34px;
+        }
+        .ok {
+          flex-direction: column;
+          gap: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script src="/common.js"></script>
+    <script>
+      const { esc, verdict, start, ticketFromHash } = TS;
+      const app = document.getElementById("app");
+      const WORD = {
+        ready: "Ready",
+        attention: "Needs a look",
+        fail: "Not ready",
+      };
+      const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      const ids = (list) => list.map((s) => s.id).join(", ");
+
+      function reasons(v) {
+        const out = [];
+        if (v.errors.length)
+          out.push(plural(v.errors.length, "file error", "file errors"));
+        if (v.failing.length) out.push(`${ids(v.failing)} failing`);
+        if (v.unstable.length) out.push(`${ids(v.unstable)} unstable`);
+        if (v.uncoveredCriteria.length)
+          out.push(
+            plural(
+              v.uncoveredCriteria.length,
+              "criterion unchecked",
+              "criteria unchecked",
+            ),
+          );
+        if (v.uncoveredRisks.length)
+          out.push(
+            plural(
+              v.uncoveredRisks.length,
+              "risk unchecked",
+              "risks unchecked",
+            ),
+          );
+        if (v.noResult.length) out.push(`${ids(v.noResult)} never run`);
+        const openBugs = v.bugs.filter((f) => !f.ticket);
+        if (openBugs.length)
+          out.push(plural(openBugs.length, "bug not filed", "bugs not filed"));
+        return out;
+      }
+
+      function overview(state) {
+        const order = { fail: 0, attention: 1, ready: 2 };
+        const rows = state.specs
+          .filter((s) => s.data)
+          .map((s) => ({ s, v: verdict(state, s) }))
+          .sort((a, b) => order[a.v.level] - order[b.v.level]);
+        app.innerHTML = `<div class="eyebrow">Test status</div>
+          <h1 style="margin-bottom:24px">Can these tickets go out?</h1>
+          ${rows
+            .map(
+              ({ s, v }) => `<a class="row" href="#/${esc(s.data.ticket)}">
+                <span class="word ${v.level}">${WORD[v.level]}</span>
+                <span><span class="eyebrow">${esc(s.data.ticket)}</span><br><span class="title">${esc(s.data.title)}</span><br>
+                <span class="why">${esc(reasons(v).join(" · ") || `${v.passing.length} checks pass`)}</span></span>
+              </a>`,
+            )
+            .join("")}`;
+      }
+
+      function headline(state, spec, v) {
+        const live = (spec.data.scenarios ?? []).filter(
+          (s) => s.status !== "dropped",
+        );
+        const auto = live.filter((s) => s.kind === "automated");
+        const autoPass = auto.filter(
+          (s) => v.eff[s.id]?.outcome === "pass",
+        ).length;
+        const when =
+          state.playwright?.startTime &&
+          Object.keys(spec.playwright ?? {}).length
+            ? ` in the latest run (${new Date(state.playwright.startTime).toLocaleDateString()})`
+            : "";
+        let text = `${autoPass} of ${auto.length} automated checks pass${when}.`;
+        const manual = live.filter((s) => s.kind === "manual");
+        if (manual.length) {
+          const done = manual.filter((s) => v.eff[s.id]).length;
+          text += ` ${done} of ${manual.length} manual checks done.`;
+        }
+        const n = issues(v).length;
+        if (n)
+          text += ` ${plural(n, "thing needs", "things need")} a look before this is done.`;
+        return text;
+      }
+
+      function issues(v) {
+        const list = [];
+        if (v.errors.length) {
+          list.push({
+            h: "The spec file has errors",
+            p: "Fix these first; the rest of this page may be incomplete.",
+            items: v.errors.map((e) => `<li>${esc(e)}</li>`),
+          });
+        }
+        if (v.failing.length) {
+          list.push({
+            h: `${plural(v.failing.length, "check fails", "checks fail")}`,
+            p: "These ran and did not do what the ticket asks.",
+            items: v.failing.map(
+              (s) =>
+                `<li><code>${esc(s.id)}</code>${esc(s.title)}<span class="sub">${esc(v.eff[s.id].source)} · ${esc(v.eff[s.id].date)}${v.eff[s.id].note ? ` · ${esc(v.eff[s.id].note)}` : ""}</span></li>`,
+            ),
+          });
+        }
+        if (v.unstable.length) {
+          list.push({
+            h: `${plural(v.unstable.length, "check is", "checks are")} unstable`,
+            p: "Flaky or blocked: the result can't be trusted yet.",
+            items: v.unstable.map(
+              (s) =>
+                `<li><code>${esc(s.id)}</code>${esc(s.title)}<span class="sub">${esc(v.eff[s.id].outcome)}</span></li>`,
+            ),
+          });
+        }
+        if (v.uncoveredCriteria.length) {
+          list.push({
+            h: `${plural(v.uncoveredCriteria.length, "acceptance criterion has", "acceptance criteria have")} no check`,
+            p: "Nothing active tests these parts of the ticket.",
+            items: v.uncoveredCriteria.map(
+              (c) => `<li><code>${esc(c.id)}</code>${esc(c.text)}</li>`,
+            ),
+          });
+        }
+        if (v.uncoveredRisks.length) {
+          list.push({
+            h: `${plural(v.uncoveredRisks.length, "risk is", "risks are")} no longer checked`,
+            p: "These were identified during planning, but every scenario that covered them was dropped.",
+            items: v.uncoveredRisks.map((r) => {
+              const dropped = v.dropped.filter((s) =>
+                (s.risks ?? []).includes(r.id),
+              );
+              return `<li><code>${esc(r.id)}</code>${esc(r.text)} <b class="${r.level === "high" ? "fail" : "attention"}">${esc(r.level)}</b>${dropped.length ? `<span class="sub">Was covered by ${esc(ids(dropped))}: ${esc(dropped[0].reason ?? "dropped")}</span>` : ""}</li>`;
+            }),
+          });
+        }
+        if (v.noResult.length) {
+          list.push({
+            h: `${plural(v.noResult.length, "check has", "checks have")} never been done`,
+            p: "Ready to run, but no result is recorded.",
+            items: v.noResult.map(
+              (s) =>
+                `<li><code>${esc(s.id)}</code>${esc(s.title)}<span class="sub">${esc(s.kind)}, ${esc(s.keep)}</span>${s.kind === "manual" && s.steps?.length ? `<ul class="check">${s.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ul>` : ""}</li>`,
+            ),
+          });
+        }
+        const openBugs = v.bugs.filter((f) => !f.ticket);
+        if (openBugs.length) {
+          list.push({
+            h: `${plural(openBugs.length, "bug was", "bugs were")} found but not filed`,
+            p: "Found while testing; no ticket yet.",
+            items: openBugs.map(
+              (f) => `<li><code>${esc(f.id)}</code>${esc(f.summary)}</li>`,
+            ),
+          });
+        }
+        return list;
+      }
+
+      function detail(state, spec) {
+        const d = spec.data;
+        const v = verdict(state, spec);
+        const list = issues(v);
+        const fine = [...v.passing, ...v.skipped];
+        app.innerHTML = `<a href="#/">← All tickets</a>
+          <div class="eyebrow" style="margin-top:20px">${esc(d.ticket)} · ${esc(d.context?.area ?? "")}</div>
+          <h1>${esc(d.title)}</h1>
+          <div class="hero ${v.level}"><div class="big ${v.level}">${WORD[v.level]}</div><p>${esc(headline(state, spec, v))}</p></div>
+          ${
+            list.length
+              ? `<h2>Needs a look</h2>${list
+                  .map(
+                    (i, n) =>
+                      `<div class="issue"><span class="num">${n + 1}</span><div><h3>${i.h}</h3><p>${i.p}</p><ul class="items">${i.items.join("")}</ul></div></div>`,
+                  )
+                  .join("")}`
+              : ""
+          }
+          ${
+            v.openQuestions.length
+              ? `<details><summary>${plural(v.openQuestions.length, "question", "questions")} from planning without a recorded answer</summary><ul>${v.openQuestions.map((q) => `<li>${esc(typeof q === "string" ? q : q.text)}</li>`).join("")}</ul></details>`
+              : ""
+          }
+          <details><summary>${plural(fine.length, "check is", "checks are")} fine</summary>
+            ${fine.map((s) => `<div class="ok"><span><b>${esc(s.id)}</b> ${esc(s.title)}</span><span>${esc(v.eff[s.id].outcome)} · ${esc(v.eff[s.id].source)}</span></div>`).join("")}
+          </details>
+          ${v.dropped.length ? `<details><summary>${plural(v.dropped.length, "scenario was", "scenarios were")} dropped</summary>${v.dropped.map((s) => `<div class="ok"><span><b>${esc(s.id)}</b> ${esc(s.title)}</span><span>${esc(s.reason ?? "")}</span></div>`).join("")}</details>` : ""}
+          <div class="facts">${(d.links ?? []).map((l) => (/^https?:/.test(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>` : esc(`${l.label}: ${l.url}`))).join(" · ")} · ${esc(spec.file)}</div>`;
+      }
+
+      start((state) => {
+        const key = ticketFromHash();
+        const spec = key && state.specs.find((s) => s.data?.ticket === key);
+        spec ? detail(state, spec) : overview(state);
+      });
+    </script>
+  </body>
+</html>

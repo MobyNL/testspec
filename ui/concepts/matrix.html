@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coverage matrix</title>
+    <style>
+      :root {
+        --bg: #f4f6f8;
+        --panel: #ffffff;
+        --ink: #0f1720;
+        --muted: #5b6673;
+        --line: #dde3e9;
+        --hover: #eef2f6;
+        --pass: #2e9d5b;
+        --fail: #d2453b;
+        --flaky: #d99a1e;
+        --skip: #b9c2cc;
+        --none: #ffffff;
+        --sel: #2d6cdf;
+        --mono:
+          "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1117;
+          --panel: #151b23;
+          --ink: #e6edf3;
+          --muted: #8b96a3;
+          --line: #262f3a;
+          --hover: #1c2430;
+          --skip: #3a4552;
+          --none: #151b23;
+          --sel: #5b9bff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          13px/1.45 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr) 360px;
+        min-height: 100vh;
+      }
+      aside,
+      .panel {
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+        padding: 16px;
+      }
+      .panel {
+        border-right: 0;
+        border-left: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: auto;
+      }
+      aside h1 {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+      .ticket {
+        display: block;
+        padding: 8px;
+        border-radius: 6px;
+        color: inherit;
+        text-decoration: none;
+        margin-bottom: 4px;
+      }
+      .ticket:hover {
+        background: var(--hover);
+      }
+      .ticket.on {
+        background: var(--hover);
+        box-shadow: inset 3px 0 0 var(--sel);
+      }
+      .ticket b {
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+      .ticket span {
+        display: block;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .strip {
+        display: flex;
+        gap: 2px;
+        margin-top: 6px;
+      }
+      .strip i {
+        flex: 1;
+        height: 6px;
+        border-radius: 1px;
+      }
+      main {
+        padding: 24px;
+        min-width: 0;
+      }
+      main h2 {
+        margin: 0;
+        font-size: 20px;
+      }
+      .sub {
+        color: var(--muted);
+        margin: 4px 0 20px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        color: var(--muted);
+        margin-bottom: 12px;
+      }
+      .legend i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        vertical-align: -2px;
+        margin-right: 4px;
+      }
+      .grid-wrap {
+        overflow-x: auto;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 6px 8px;
+      }
+      thead th {
+        font-family: var(--mono);
+        font-size: 12px;
+        cursor: pointer;
+        text-align: center;
+        vertical-align: bottom;
+      }
+      thead th.rowhead {
+        cursor: default;
+        text-align: left;
+      }
+      th.col-on,
+      td.col-on {
+        background: var(--hover);
+      }
+      .kind {
+        display: block;
+        font-size: 10px;
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .rowhead {
+        text-align: left;
+        font-weight: 400;
+        min-width: 220px;
+      }
+      .rowhead code {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+        margin-right: 6px;
+      }
+      .group td {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--bg);
+      }
+      td.cell {
+        text-align: center;
+        cursor: pointer;
+      }
+      .sq {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+      }
+      .sq.none {
+        background: var(--none);
+        border: 2px solid var(--muted);
+      }
+      .sq.dropped {
+        background: repeating-linear-gradient(
+          45deg,
+          var(--skip) 0 3px,
+          transparent 3px 6px
+        );
+        border: 1px solid var(--skip);
+      }
+      .state {
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      .lvl {
+        font-family: var(--mono);
+        font-size: 11px;
+        padding: 0 5px;
+        border-radius: 3px;
+        margin-left: 6px;
+      }
+      .lvl.high {
+        color: var(--fail);
+        border: 1px solid var(--fail);
+      }
+      .lvl.medium {
+        color: var(--flaky);
+        border: 1px solid var(--flaky);
+      }
+      .lvl.low {
+        color: var(--muted);
+        border: 1px solid var(--line);
+      }
+      .empty {
+        color: var(--muted);
+        font-style: italic;
+      }
+      .panel h3 {
+        margin: 0 0 4px;
+        font-size: 15px;
+      }
+      .panel h4 {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 18px 0 6px;
+      }
+      .panel ol,
+      .panel ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      .tags {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+      .tag {
+        font-family: var(--mono);
+        font-size: 11px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        padding: 0 6px;
+      }
+      .hist {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        margin-bottom: 6px;
+      }
+      .hist .sq {
+        width: 10px;
+        height: 10px;
+        flex: none;
+      }
+      @media (max-width: 1100px) {
+        .layout {
+          grid-template-columns: 220px minmax(0, 1fr);
+        }
+        .panel {
+          grid-column: 1 / -1;
+          position: static;
+          height: auto;
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+      }
+      @media (max-width: 700px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        main {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout" id="app"></div>
+    <script src="/common.js"></script>
+    <script>
+      const { esc, verdict, history, start, ticketFromHash } = TS;
+      const app = document.getElementById("app");
+      const COLOR = {
+        pass: "var(--pass)",
+        fail: "var(--fail)",
+        flaky: "var(--flaky)",
+        blocked: "var(--flaky)",
+        skip: "var(--skip)",
+      };
+      let selected = null;
+      let current = null;
+
+      const square = (s, v) =>
+        s.status === "dropped"
+          ? '<span class="sq dropped" title="dropped"></span>'
+          : v.eff[s.id]
+            ? `<span class="sq" style="background:${COLOR[v.eff[s.id].outcome]}" title="${esc(v.eff[s.id].outcome)}"></span>`
+            : '<span class="sq none" title="no result"></span>';
+
+      function strip(state, spec) {
+        const v = verdict(state, spec);
+        return (spec.data?.scenarios ?? [])
+          .map((s) => {
+            const o = s.status === "dropped" ? "skip" : v.eff[s.id]?.outcome;
+            return `<i style="background:${o ? COLOR[o] : "var(--line)"}"></i>`;
+          })
+          .join("");
+      }
+
+      function rowState(linked, v) {
+        if (!linked.length)
+          return '<span style="color:var(--fail)">✗ none</span>';
+        const outcomes = linked.map((s) => v.eff[s.id]?.outcome);
+        if (outcomes.includes("fail"))
+          return '<span style="color:var(--fail)">✗ failing</span>';
+        if (outcomes.every((o) => o === "pass"))
+          return '<span style="color:var(--pass)">✓ passing</span>';
+        return '<span style="color:var(--flaky)">◐ partial</span>';
+      }
+
+      function matrix(spec, v) {
+        const d = spec.data;
+        const scenarios = d.scenarios ?? [];
+        const head = scenarios
+          .map(
+            (s) =>
+              `<th data-s="${esc(s.id)}" class="${s.id === selected ? "col-on" : ""}" title="${esc(s.title)}">${esc(s.id)}<span class="kind">${s.kind === "manual" ? "manual" : "auto"}${s.keep === "one-off" ? " · 1×" : ""}</span></th>`,
+          )
+          .join("");
+        const row = (item, field, label) => {
+          const linked = v.coveredBy(field, item.id);
+          return `<tr><th class="rowhead"><code>${esc(item.id)}</code>${esc(item.text)}${label ?? ""}</th>
+            ${scenarios
+              .map((s) => {
+                const on = (s[field] ?? []).includes(item.id);
+                return `<td class="cell ${s.id === selected ? "col-on" : ""}" data-s="${esc(s.id)}">${on ? square(s, v) : ""}</td>`;
+              })
+              .join("")}
+            <td class="state">${rowState(linked, v)}</td></tr>`;
+        };
+        const cols = scenarios.length + 2;
+        const criteria = d.criteria ?? [];
+        const risks = d.risks ?? [];
+        return `<div class="grid-wrap"><table>
+          <thead><tr><th class="rowhead"></th>${head}<th class="rowhead">State</th></tr></thead>
+          <tbody>
+            <tr class="group"><td colspan="${cols}">Acceptance criteria</td></tr>
+            ${criteria.length ? criteria.map((c) => row(c, "criteria")).join("") : `<tr><td class="empty" colspan="${cols}">No acceptance criteria recorded for this ticket.</td></tr>`}
+            <tr class="group"><td colspan="${cols}">Risks</td></tr>
+            ${risks.length ? risks.map((r) => row(r, "risks", `<span class="lvl ${esc(r.level)}">${esc(r.level)}</span>`)).join("") : `<tr><td class="empty" colspan="${cols}">No risks recorded.</td></tr>`}
+            <tr class="group"><td colspan="${cols}">Result</td></tr>
+            <tr><th class="rowhead">Latest outcome</th>${scenarios.map((s) => `<td class="cell ${s.id === selected ? "col-on" : ""}" data-s="${esc(s.id)}">${square(s, v)}</td>`).join("")}<td></td></tr>
+          </tbody></table></div>`;
+      }
+
+      function panel(spec, v) {
+        const s = (spec.data.scenarios ?? []).find((x) => x.id === selected);
+        if (!s) {
+          return `<p class="sub">Select a scenario column to see its steps and results.</p>
+            <h4>This ticket</h4>
+            <ul>
+              <li>${v.passing.length} passing, ${v.failing.length} failing, ${v.noResult.length} without a result</li>
+              <li>${v.uncoveredRisks.length} risks and ${v.uncoveredCriteria.length} criteria without an active scenario</li>
+              <li>${v.dropped.length} dropped scenarios</li>
+              <li>${v.openQuestions.length} open questions</li>
+            </ul>`;
+        }
+        const e = v.eff[s.id];
+        const list = (items, tag = "ul") =>
+          items?.length
+            ? `<${tag}>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</${tag}>`
+            : '<span class="empty">—</span>';
+        const hist = history(spec, s.id);
+        return `<h3>${esc(s.id)} · ${esc(s.title)}</h3>
+          <div class="tags"><span class="tag">${esc(s.kind)}</span><span class="tag">${esc(s.keep)}</span><span class="tag">${esc(s.status)}</span>${s.priority ? `<span class="tag">${esc(s.priority)}</span>` : ""}</div>
+          ${s.reason ? `<p class="sub" style="margin-top:10px">${esc(s.reason)}</p>` : ""}
+          <h4>Latest</h4>${e ? `<div class="hist">${square(s, v)}<span><b>${esc(e.outcome)}</b> · ${esc(e.source)} · ${esc(e.date)}</span></div>` : '<span class="empty">No result yet</span>'}
+          <h4>Steps</h4>${list(s.steps, "ol")}
+          <h4>Expected</h4>${list(s.expected)}
+          ${s.automation ? `<h4>Automation</h4><div style="font-family:var(--mono);font-size:12px;word-break:break-all">${esc(s.automation.file)} › ${esc(s.automation.test ?? "")}</div>` : ""}
+          <h4>History</h4>${
+            hist.length
+              ? hist
+                  .reverse()
+                  .map(
+                    ({ run, result }) =>
+                      `<div class="hist"><span class="sq" style="background:${COLOR[TS.NORMAL[result.outcome]]}"></span><span>${esc(run.date)} · ${esc(run.kind)}${run.env ? ` · ${esc(run.env)}` : ""}${result.note ? `<br><span class="sub">${esc(result.note)}</span>` : ""}</span></div>`,
+                  )
+                  .join("")
+              : '<span class="empty">Nothing recorded</span>'
+          }`;
+      }
+
+      function render(state) {
+        const key = ticketFromHash() ?? state.specs[0]?.data?.ticket;
+        current = state.specs.find((s) => s.data?.ticket === key);
+        const nav = state.specs
+          .filter((s) => s.data)
+          .map(
+            (
+              s,
+            ) => `<a class="ticket ${s === current ? "on" : ""}" href="#/${esc(s.data.ticket)}">
+              <b>${esc(s.data.ticket)}</b><span>${esc(s.data.title)}</span><div class="strip">${strip(state, s)}</div></a>`,
+          )
+          .join("");
+        if (!current) {
+          app.innerHTML = `<aside><h1>Tickets</h1>${nav}</aside><main><p class="empty">No ticket selected.</p></main>`;
+          return;
+        }
+        const v = verdict(state, current);
+        const d = current.data;
+        app.innerHTML = `<aside><h1>Tickets</h1>${nav}</aside>
+          <main>
+            <h2>${esc(d.ticket)} — ${esc(d.title)}</h2>
+            <p class="sub">${esc(d.context?.area ?? "")} · ${(d.scenarios ?? []).length} scenarios · status ${esc(d.status)}</p>
+            <div class="legend">
+              <span><i style="background:var(--pass)"></i>pass</span>
+              <span><i style="background:var(--fail)"></i>fail</span>
+              <span><i style="background:var(--flaky)"></i>flaky / blocked</span>
+              <span><i style="background:var(--skip)"></i>skipped</span>
+              <span><i class="sq none" style="width:12px;height:12px"></i>no result</span>
+              <span><i class="sq dropped" style="width:12px;height:12px"></i>dropped</span>
+            </div>
+            ${matrix(current, v)}
+          </main>
+          <div class="panel">${panel(current, v)}</div>`;
+      }
+
+      app.addEventListener("click", (e) => {
+        const cell = e.target.closest("[data-s]");
+        if (!cell) return;
+        selected = selected === cell.dataset.s ? null : cell.dataset.s;
+        rerender();
+      });
+      let lastState = null;
+      const rerender = () => lastState && render(lastState);
+      start((state) => {
+        lastState = state;
+        render(state);
+      });
+    </script>
+  </body>
+</html>

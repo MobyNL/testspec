@@ -1,0 +1,202 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "testspec-feature/v0.1",
+  "title": "Feature file",
+  "description": "One file per feature: what it should do now and which regression guards it. See docs/TEST_SPEC_STANDARD.md.",
+  "type": "object",
+  "required": ["standard", "feature", "code", "title", "requirements"],
+  "additionalProperties": false,
+  "properties": {
+    "standard": {
+      "const": "testspec-feature/v0.1"
+    },
+    "feature": {
+      "description": "Id of the feature, the same as the file name.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "code": {
+      "description": "Prefix for requirement ids (EMP-1) and manual checks (EMP-M1). Unique in the repo.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "description": "What the feature does for its user, in plain words. A few sentences.",
+      "type": "string"
+    },
+    "context": {
+      "description": "Free key/value facts: app, area.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "sources": {
+      "description": "Optional outside descriptions of the feature, such as an OpenSpec capability.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "ref"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/requirement"
+      }
+    },
+    "manual": {
+      "description": "Regression that stays manual on purpose.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/manualCheck"
+      }
+    },
+    "runs": {
+      "description": "Outcomes of the manual checks. A result's scenario is the manual check's id.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/run"
+      }
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "textList": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "requirement": {
+      "type": "object",
+      "required": ["id", "title", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "title": {
+          "description": "Behavior in the user's words, not code.",
+          "type": "string"
+        },
+        "status": {
+          "description": "active = the app does this now; planned = coming, tests not in the suite yet; retired = no longer true. Never delete a requirement: retire it.",
+          "enum": ["active", "planned", "retired"]
+        },
+        "tickets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "source": {
+          "description": "Optional pointer to an outside description, e.g. openspec:cockpit/event-detail#<requirement title>.",
+          "type": "string"
+        }
+      }
+    },
+    "manualCheck": {
+      "type": "object",
+      "required": ["id", "requirement", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "requirement": {
+          "$ref": "#/definitions/id"
+        },
+        "title": {
+          "type": "string"
+        },
+        "preconditions": {
+          "$ref": "#/definitions/textList"
+        },
+        "steps": {
+          "$ref": "#/definitions/textList"
+        },
+        "expected": {
+          "$ref": "#/definitions/textList"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["id", "date", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "date": {
+          "description": "YYYY-MM-DD, optionally followed by a time.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}"
+        },
+        "kind": {
+          "enum": ["automated", "manual", "exploratory"]
+        },
+        "env": {
+          "type": "string"
+        },
+        "build": {
+          "description": "What was tested: commit, branch, release or app version.",
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/result"
+          }
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": ["scenario", "outcome"],
+      "additionalProperties": false,
+      "properties": {
+        "scenario": {
+          "description": "Id of the manual check.",
+          "$ref": "#/definitions/id"
+        },
+        "outcome": {
+          "enum": ["pass", "fail", "partial", "skip", "blocked"]
+        },
+        "duration": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/definitions/textList"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,359 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "testspec/v0.1",
+  "title": "Test spec",
+  "description": "One file per ticket: what we test, how, and what came out of it. See docs/TEST_SPEC_STANDARD.md.",
+  "type": "object",
+  "required": ["standard", "ticket", "title", "status", "scenarios"],
+  "additionalProperties": false,
+  "properties": {
+    "standard": {
+      "const": "testspec/v0.1"
+    },
+    "ticket": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "description": "What the ticket changes and what we test, in plain words. A few sentences.",
+      "type": "string"
+    },
+    "status": {
+      "enum": ["draft", "active", "done"]
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "url"],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "context": {
+      "description": "Free key/value facts about where this was tested: app, area, base commit, suite.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/criterion"
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/risk"
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/question"
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/scenario"
+      }
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/run"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/finding"
+      }
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "idList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "textList": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "required": ["id", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "source": {
+          "description": "ticket = acceptance criterion from the ticket; note = ticket note or implied requirement.",
+          "enum": ["ticket", "note"]
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "required": ["id", "text", "level"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "text": {
+          "type": "string"
+        },
+        "level": {
+          "enum": ["high", "medium", "low"]
+        },
+        "why": {
+          "type": "string"
+        },
+        "criteria": {
+          "$ref": "#/definitions/idList"
+        }
+      }
+    },
+    "question": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "required": ["text"],
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "answer": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "scenario": {
+      "type": "object",
+      "required": ["id", "title", "kind", "keep", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "title": {
+          "type": "string"
+        },
+        "area": {
+          "description": "Deprecated: use requirements. Kept for now; check warns when it is set.",
+          "type": "string"
+        },
+        "requirements": {
+          "description": "Ids of feature requirements (testspecs/features/*.yaml) this scenario checks.",
+          "$ref": "#/definitions/idList"
+        },
+        "kind": {
+          "description": "automated = a machine runs it; manual = a person runs it.",
+          "enum": ["automated", "manual"]
+        },
+        "keep": {
+          "description": "regression = repeated on every release; one-off = checked once for this ticket.",
+          "enum": ["regression", "one-off"]
+        },
+        "status": {
+          "description": "planned = not built yet; ready = test or steps exist; dropped = not done, see reason.",
+          "enum": ["planned", "ready", "dropped"]
+        },
+        "reason": {
+          "description": "Why it was dropped, or why it is kept as regression/one-off.",
+          "type": "string"
+        },
+        "priority": {
+          "enum": ["P0", "P1", "P2"]
+        },
+        "technique": {
+          "type": "string"
+        },
+        "criteria": {
+          "$ref": "#/definitions/idList"
+        },
+        "risks": {
+          "$ref": "#/definitions/idList"
+        },
+        "preconditions": {
+          "$ref": "#/definitions/textList"
+        },
+        "steps": {
+          "description": "What a person does, in plain words. No code names.",
+          "$ref": "#/definitions/textList"
+        },
+        "expected": {
+          "$ref": "#/definitions/textList"
+        },
+        "automation": {
+          "$ref": "#/definitions/automation"
+        }
+      }
+    },
+    "automation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "Path from the repo root. Empty while the scenario is only planned.",
+          "type": "string"
+        },
+        "test": {
+          "description": "A string that finds the test in that file, e.g. its id or title.",
+          "type": "string"
+        },
+        "steps": {
+          "description": "Technical view: fixtures, page objects, API calls, seeding.",
+          "$ref": "#/definitions/textList"
+        },
+        "needs": {
+          "$ref": "#/definitions/textList"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["id", "date", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "date": {
+          "description": "YYYY-MM-DD, optionally followed by a time.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}"
+        },
+        "kind": {
+          "enum": ["automated", "manual", "exploratory"]
+        },
+        "env": {
+          "type": "string"
+        },
+        "build": {
+          "description": "What was tested: commit, branch, release or app version.",
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/result"
+          }
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": ["scenario", "outcome"],
+      "additionalProperties": false,
+      "properties": {
+        "scenario": {
+          "$ref": "#/definitions/id"
+        },
+        "outcome": {
+          "description": "partial = only part of the check was done, or it was done in a weaker way than written; it does not count as a pass.",
+          "enum": ["pass", "fail", "partial", "skip", "blocked"]
+        },
+        "duration": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "evidence": {
+          "description": "Paths from the repo root, or URLs. May point at files outside git.",
+          "$ref": "#/definitions/textList"
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["id", "severity", "summary"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "run": {
+          "$ref": "#/definitions/id"
+        },
+        "scenario": {
+          "$ref": "#/definitions/id"
+        },
+        "area": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": ["bug", "ux", "visual", "question"]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "steps": {
+          "$ref": "#/definitions/textList"
+        },
+        "expected": {
+          "type": "string"
+        },
+        "actual": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/definitions/textList"
+        },
+        "note": {
+          "description": "Anything else worth knowing: existing coverage, a known ticket, why it may be by design.",
+          "type": "string"
+        },
+        "ticket": {
+          "description": "Ticket filed for this finding, if any.",
+          "type": "string"
+        },
+        "status": {
+          "description": "open = still to decide; accepted = known and left as is; filed = a ticket exists; fixed = resolved. Empty means open, or filed when ticket is set.",
+          "enum": ["open", "accepted", "filed", "fixed"]
+        }
+      }
+    }
+  }
+}
