@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../node_modules/testspec/schema/schema.json
+standard: testspec/v0.1
+ticket: T-1
+title: Log in with email
+# The summary is folded on purpose: a save must keep these line breaks.
+summary: >-
+  People log in with email and password.
+  A wrong password shows an error.
+status: active
+criteria:
+  - id: AC1
+    source: ticket
+    text: A valid login opens the dashboard
+  - id: AC2
+    text: A wrong password shows an error
+risks:
+  - id: R1
+    text: Lockout after too many tries
+    level: high
+    criteria: [AC2]
+questions:
+  - Is there a lockout?
+  - text: Which browsers?
+    answer: Chromium only
+scenarios:
+  # The happy path.
+  - id: S1
+    title: Valid login
+    requirements: [LOG-1]
+    kind: automated
+    keep: regression
+    status: ready
+    criteria: [AC1]
+    automation:
+      file: tests/login.spec.ts
+      test: LOGIN-1
+  - id: S2
+    title: Wrong password
+    kind: manual
+    keep: one-off
+    status: planned
+    criteria: [AC2]
+    risks: [R1]
+runs:
+  - id: run-2026-01-05-test
+    date: "2026-01-05"
+    kind: automated
+    env: test
+    build: abc1234
+    results:
+      - scenario: S1
+        outcome: pass
+findings:
+  - id: F1
+    run: run-2026-01-05-test
+    scenario: S1
+    severity: ux
+    summary: Error text is small

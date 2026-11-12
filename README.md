@@ -16,20 +16,21 @@ Needs Node 22 or newer. The install builds `dist/` with `tsc`.
 
 ## Use
 
-Run from the root of the project that holds the specs.
+Run from the root of the project that holds the specs, through your package manager (`yarn testspec ...`,
+`npx testspec ...`).
 
 ```bash
-yarn testspec new <ticket> --title "<title>"
-yarn testspec new features/<feature> --code <CODE> --title "<title>"
-yarn testspec check [<ticket|file> ...] [--inventory <file>] [--unannotated]
-yarn testspec get <ticket> [<path>]
-yarn testspec add <ticket> <path> <value|->
-yarn testspec set <ticket> <path> <value|->
-yarn testspec questions <ticket>
-yarn testspec answer <ticket> <n> <answer|->
-yarn testspec reopen <ticket> <n>
-yarn testspec inventory [--out <file>] [--config <playwright config>]
-yarn testspec ui [--port 4400] [--results <playwright json report>] [--inventory <file>]
+testspec new <ticket> --title "<title>"
+testspec new features/<feature> --code <CODE> --title "<title>"
+testspec check [<ticket|file> ...] [--inventory <file>] [--unannotated]
+testspec get <ticket> [<path>]
+testspec add <ticket> <path> <value|->
+testspec set <ticket> <path> <value|->
+testspec questions <ticket>
+testspec answer <ticket> <n> <answer|->
+testspec reopen <ticket> <n>
+testspec inventory [--out <file>] [--config <playwright config>]
+testspec ui [--port 4400] [--results <playwright json report>] [--inventory <file>]
 ```
 
 `<path>` is dot-separated; list items are picked by id (`scenarios.S3.status`). `<value>` is YAML;
@@ -43,6 +44,11 @@ yarn testspec ui [--port 4400] [--results <playwright json report>] [--inventory
 | `TESTSPEC_INVENTORY`     | none                        | Test inventory file for annotation checks |
 | `TESTSPEC_RESULTS`       | `test-results/results.json` | Playwright JSON report for the viewer     |
 | `TESTSPEC_OPENSPEC_ROOT` | none                        | Checkout that holds the OpenSpec specs    |
+| `TESTSPEC_PENDING_DIR`   | `tests/_pending`            | Folder with tests not in the suite yet    |
+
+## Format
+
+[docs/STANDARD.md](docs/STANDARD.md) describes the files.
 
 ## Schemas
 

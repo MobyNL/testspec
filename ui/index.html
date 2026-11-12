@@ -912,7 +912,7 @@
               "warning in the spec file",
               "warnings in the spec file",
             ),
-            p: "From yarn testspec check. They don't block, but often mean lost or missing information.",
+            p: "From testspec check. They don't block, but often mean lost or missing information.",
             items: v.warnings.map((w) => `<div class="item">${esc(w)}</div>`),
           });
         return out;
@@ -1302,11 +1302,7 @@
       const noInventory = (payload) => !!payload?.inventory?.missing;
       const inventoryBanner = (payload) =>
         noInventory(payload)
-          ? `<div class="banner"><b>No test inventory loaded, so test coverage is unknown.</b> Make one with <code>yarn testspec inventory</code> and start the viewer with <code>--inventory test-results/inventory.json</code>. Until then coverage numbers are not shown.</div>`
-          : "";
-      const pilotBanner = (payload) =>
-        payload?.pilotMapping
-          ? `<div class="banner"><b>Temporary pilot mapping.</b> Links marked "pilot" come from ${esc(payload.pilotMapping)}, not from annotations on the tests. Remove the flag once the annotations are in place.</div>`
+          ? `<div class="banner"><b>No test inventory loaded, so test coverage is unknown.</b> Make one with <code>testspec inventory</code> and start the viewer with <code>--inventory test-results/inventory.json</code>. Until then coverage numbers are not shown.</div>`
           : "";
 
       function featuresOverview(state) {
@@ -1332,7 +1328,6 @@
         app.innerHTML = `${topnav("features")}<div class="eyebrow">${sourceLine(payload)}</div>
           <h1>Features</h1>
           ${inventoryBanner(payload)}
-          ${pilotBanner(payload)}
           ${
             rows.length
               ? `<div class="panel" style="margin-top:20px"><table class="ftable">
@@ -1390,12 +1385,12 @@
           const disabledOnly = r.status === "active" && st.onlyDisabled(x);
           const otherScenarios = x.scenarios.filter(
             ({ scenario: s }) =>
-              !String(s.automation?.file ?? "").startsWith("tests/_pending/"),
+              !String(s.automation?.file ?? "").startsWith(payload.pendingDir),
           );
           return `<details class="req" id="req-${esc(r.id)}" data-status="${esc(r.status)}"${r.id === openReq ? " open" : ""}><summary><code class="id">${esc(r.id)}</code><span class="grow">${esc(r.title)}${r.status !== "active" ? ` <span class="chip">${esc(r.status)}</span>` : ""}</span>
               <span class="muted">${unknown ? "tests unknown" : `${x.tests.length} test${x.tests.length === 1 ? "" : "s"}`}</span>${unknown ? "" : marks(x.tests)}
               ${x.manual.length ? `<span class="muted">${x.manual.length} manual</span>` : ""}
-              ${x.planned.length ? `<span class="chip" title="Tests in tests/_pending/ are not counted here until they are promoted to the suite.">${x.planned.length} in _pending, not counted yet</span>` : ""}
+              ${x.planned.length ? `<span class="chip" title="Tests in ${esc(payload.pendingDir)} are not counted here until they are promoted to the suite.">${x.planned.length} in ${esc(payload.pendingDir)}, not counted yet</span>` : ""}
               ${disabledOnly ? '<span class="chip warn">only disabled tests</span>' : gap ? '<span class="chip warn">no check</span>' : ""}
               <span class="muted" style="white-space:nowrap">${esc(tickets.join(", "))}</span></summary>
             ${x.tests.map(testLine).join("")}
@@ -1416,7 +1411,6 @@
           ${d.summary ? `<p class="summary">${esc(d.summary)}</p>` : ""}
           <div class="eyebrow">${sourceLine(payload)}</div>
           ${inventoryBanner(payload)}
-          ${pilotBanner(payload)}
           <div class="tiles">
             <div class="tile"><b>${st.own.length}</b><span>requirements</span></div>
             ${
@@ -1429,7 +1423,7 @@
             <div class="tile"><b>${st.unlinked.length}</b><span>tests in these files without a requirement</span></div>`
             }
           </div>
-          ${f.errors.length || f.warnings.length ? `<div class="issue"><h3>${plural(f.errors.length, "error", "errors")}, ${plural(f.warnings.length, "warning", "warnings")} in the feature file</h3><p>From yarn testspec check.</p>${[...f.errors.map((e) => `<div class="item fail">${esc(e)}</div>`), ...f.warnings.map((w) => `<div class="item">${esc(w)}</div>`)].join("")}</div>` : ""}
+          ${f.errors.length || f.warnings.length ? `<div class="issue"><h3>${plural(f.errors.length, "error", "errors")}, ${plural(f.warnings.length, "warning", "warnings")} in the feature file</h3><p>From testspec check.</p>${[...f.errors.map((e) => `<div class="item fail">${esc(e)}</div>`), ...f.warnings.map((w) => `<div class="item">${esc(w)}</div>`)].join("")}</div>` : ""}
           ${st.own.map(reqBlock).join("")}
           ${unknown ? "" : `<details><summary>${plural(st.unlinked.length, "test", "tests")} in these files without a requirement</summary>${st.unlinked.map(testLine).join("") || '<p class="muted">None.</p>'}</details>`}`;
         // Scroll once per link, not on every live reload.

@@ -1,0 +1,15 @@
+{
+  "config": { "rootDir": "." },
+  "suites": [
+    {
+      "title": "tests/login.spec.ts",
+      "specs": [
+        {
+          "title": "LOGIN-1 valid login opens the dashboard",
+          "file": "tests/login.spec.ts",
+          "tests": [{ "projectName": "chromium", "annotations": [] }]
+        }
+      ]
+    }
+  ]
+}

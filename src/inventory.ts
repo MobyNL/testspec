@@ -66,7 +66,7 @@ interface JsonReport {
 export const REQUIREMENT_ANNOTATION: string = "requirement";
 
 export const NO_INVENTORY: string =
-  "Annotation checks skipped: no test inventory. Make one with `yarn testspec inventory` and pass --inventory test-results/inventory.json.";
+  "Annotation checks skipped: no test inventory. Make one with `testspec inventory` and pass --inventory test-results/inventory.json.";
 
 function collect(
   suite: JsonSuite,
@@ -110,7 +110,7 @@ function collect(
   for (const child of suite.suites ?? []) {
     // A file is a suite too; only describe blocks count as its path.
     const nested: string[] =
-      child.title && !child.title.endsWith(".ts")
+      child.title && !/\.[cm]?[jt]sx?$/.test(child.title)
         ? [...describe, child.title]
         : describe;
     collect(child, nested, rootDir, out);
@@ -144,8 +144,13 @@ export function testLabel(test: InventoryTest): string {
   return `${test.file} › ${test.title}`;
 }
 
-function inPending(file: unknown): boolean {
-  return typeof file === "string" && file.startsWith("tests/_pending/");
+/** Folder for tests that are written but not in the suite yet; always ends in a slash. */
+export const PENDING_DIR: string = (
+  process.env.TESTSPEC_PENDING_DIR ?? "tests/_pending"
+).replace(/\/*$/, "/");
+
+export function inPending(file: unknown): boolean {
+  return typeof file === "string" && file.startsWith(PENDING_DIR);
 }
 
 export interface InventoryCheck {

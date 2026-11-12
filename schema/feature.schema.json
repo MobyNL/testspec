@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "testspec-feature/v0.1",
   "title": "Feature file",
-  "description": "One file per feature: what it should do now and which regression guards it. See docs/TEST_SPEC_STANDARD.md.",
+  "description": "One file per feature: what it should do now and which regression guards it. See docs/STANDARD.md.",
   "type": "object",
   "required": ["standard", "feature", "code", "title", "requirements"],
   "additionalProperties": false,
@@ -16,7 +16,7 @@
       "pattern": "^[a-z0-9][a-z0-9-]*$"
     },
     "code": {
-      "description": "Prefix for requirement ids (EMP-1) and manual checks (EMP-M1). Unique in the repo.",
+      "description": "Prefix for requirement ids (LOG-1) and manual checks (LOG-M1). Unique in the repo.",
       "type": "string",
       "pattern": "^[A-Z][A-Z0-9]*$"
     },
@@ -108,7 +108,7 @@
           "uniqueItems": true
         },
         "source": {
-          "description": "Optional pointer to an outside description, e.g. openspec:cockpit/event-detail#<requirement title>.",
+          "description": "Optional pointer to an outside description, e.g. openspec:web/login#<requirement title>.",
           "type": "string"
         }
       }

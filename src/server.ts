@@ -1,11 +1,4 @@
-import {
-  createReadStream,
-  existsSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-  watch,
-} from "fs";
+import { createReadStream, existsSync, readdirSync, statSync, watch } from "fs";
 import type { FSWatcher } from "fs";
 import { createServer } from "http";
 import type { IncomingMessage, Server, ServerResponse } from "http";
@@ -14,7 +7,12 @@ import type { Document } from "yaml";
 import type { PlaywrightRun, PlaywrightTest } from "./playwright-results.ts";
 import { readPlaywrightRun } from "./playwright-results.ts";
 import type { Inventory, InventoryTest } from "./inventory.ts";
-import { isRegression, readInventory } from "./inventory.ts";
+import {
+  PENDING_DIR,
+  inPending,
+  isRegression,
+  readInventory,
+} from "./inventory.ts";
 import type {
   CheckResult,
   Identified,
@@ -55,8 +53,6 @@ export interface ServerOptions {
   port: number;
   results: string;
   inventory?: string;
-  /** Pilot only: requirement links for tests that carry no annotation yet. */
-  pilotMapping?: string;
 }
 
 interface SpecPayload extends CheckResult {
@@ -130,8 +126,8 @@ interface FeaturePayload extends CheckResult {
 
 interface TestLink {
   requirement: string;
-  /** annotation = on the test; scenario = a ticket scenario that names the test; pilot = temporary mapping. */
-  via: "annotation" | "scenario" | "pilot";
+  /** annotation = on the test; scenario = a ticket scenario that names the test. */
+  via: "annotation" | "scenario";
   ticket?: string;
   scenario?: string;
 }
@@ -141,10 +137,6 @@ interface FeatureTest extends InventoryTest {
   /** Ticket scenarios whose automation points at this test. */
   scenarios: { ticket: string; scenario: string }[];
   result?: PlaywrightTest;
-}
-
-interface PilotMapping {
-  tests: { file: string; title: string; requirements: string[] }[];
 }
 
 function readFeatureFiles(): FeaturePayload[] {
@@ -182,7 +174,6 @@ function ticketScenarios(): ScenarioLink[] {
 function featureTests(
   inventory: Inventory | undefined,
   run: PlaywrightRun | undefined,
-  pilot: PilotMapping | undefined,
 ): FeatureTest[] {
   if (!inventory) {
     return [];
@@ -218,13 +209,6 @@ function featureTests(
         });
       }
     }
-    for (const entry of pilot?.tests ?? []) {
-      if (entry.file === test.file && entry.title === test.title) {
-        entry.requirements.forEach((requirement) =>
-          links.push({ requirement, via: "pilot" }),
-        );
-      }
-    }
     return {
       ...test,
       links,
@@ -232,16 +216,6 @@ function featureTests(
       result: results.get(`${test.file}::${test.title}`),
     };
   });
-}
-
-function inPending(file: unknown): boolean {
-  return typeof file === "string" && file.startsWith("tests/_pending/");
-}
-
-function readPilotMapping(file: string | undefined): PilotMapping | undefined {
-  return file && existsSync(file)
-    ? (JSON.parse(readFileSync(file, "utf8")) as PilotMapping)
-    : undefined;
 }
 
 function sendJson(res: ServerResponse, body: unknown): void {
@@ -370,15 +344,11 @@ export function startServer(options: ServerOptions): Server {
               requirements: scenario.requirements,
               file: (scenario.automation as Identified).file,
             })),
-          tests: featureTests(
-            inventory,
-            run,
-            readPilotMapping(options.pilotMapping),
-          ),
+          tests: featureTests(inventory, run),
           inventory: inventory
             ? { source: inventory.source, created: inventory.created }
             : { source: options.inventory ?? null, missing: true },
-          pilotMapping: options.pilotMapping ?? null,
+          pendingDir: PENDING_DIR,
           playwright: run
             ? {
                 source: run.source,
@@ -406,9 +376,7 @@ export function startServer(options: ServerOptions): Server {
   server.listen(options.port, "127.0.0.1", () => {
     console.log(`testspec viewer on http://localhost:${options.port}`);
     console.log(`specs: ${SPEC_DIR}/   playwright results: ${options.results}`);
-    console.log(
-      `inventory: ${options.inventory ?? "none (pass --inventory)"}${options.pilotMapping ? `   pilot mapping (temporary): ${options.pilotMapping}` : ""}`,
-    );
+    console.log(`inventory: ${options.inventory ?? "none (pass --inventory)"}`);
   });
   return server;
 }

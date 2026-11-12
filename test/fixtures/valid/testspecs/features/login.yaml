@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../node_modules/testspec/schema/feature.schema.json
+standard: testspec-feature/v0.1
+feature: login
+code: LOG
+title: Login
+requirements:
+  # Checked by T-1.
+  - id: LOG-1
+    title: A valid login opens the dashboard
+    status: active
+    tickets: [T-1]
+  - id: LOG-2
+    title: Single sign-on
+    status: planned
+manual:
+  - id: LOG-M1
+    requirement: LOG-1
+    title: Log in on a real phone

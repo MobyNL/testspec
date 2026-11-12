@@ -1,0 +1,26 @@
+standard: testspec/v0.1
+ticket: T-4
+title: Automation that is not there
+status: active
+scenarios:
+  - id: S1
+    title: Ready without automation.file
+    kind: automated
+    keep: regression
+    status: ready
+  - id: S2
+    title: File does not exist
+    kind: automated
+    keep: regression
+    status: ready
+    automation:
+      file: tests/missing.spec.ts
+      test: MISSING-1
+  - id: S3
+    title: Test is not in the file
+    kind: automated
+    keep: regression
+    status: ready
+    automation:
+      file: tests/login.spec.ts
+      test: LOGIN-2

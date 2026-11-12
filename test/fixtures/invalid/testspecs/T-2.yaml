@@ -1,0 +1,9 @@
+standard: testspec/v0.1
+ticket: T-2
+status: finished
+owner: nobody
+scenarios:
+  - id: S1
+    title: No kind
+    keep: regression
+    status: ready

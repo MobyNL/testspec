@@ -1,0 +1,12 @@
+standard: testspec-feature/v0.1
+feature: find
+code: srch
+title: Search
+requirements:
+  - id: SRCH-1
+    title: A search shows results
+    status: live
+manual:
+  - id: SRCH-M1
+    requirement: SRCH-9
+    title: Search on a real phone

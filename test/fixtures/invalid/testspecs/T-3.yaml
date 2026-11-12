@@ -1,0 +1,40 @@
+standard: testspec/v0.1
+ticket: T-3
+title: Ids that do not exist
+status: active
+criteria:
+  - id: AC1
+    text: Something works
+risks:
+  - id: R1
+    text: Something breaks
+    level: low
+    criteria: [AC9]
+scenarios:
+  - id: S1
+    title: Points at unknown ids
+    requirements: [LOG-99]
+    kind: manual
+    keep: one-off
+    status: ready
+    criteria: [AC9]
+    risks: [R9]
+  - id: S1
+    title: Same id again
+    kind: manual
+    keep: one-off
+    status: ready
+runs:
+  - id: run-1
+    date: "2026-01-05"
+    kind: manual
+    build: abc1234
+    results:
+      - scenario: S9
+        outcome: pass
+findings:
+  - id: F1
+    run: run-9
+    scenario: S9
+    severity: ux
+    summary: Points at an unknown run and scenario

@@ -4,18 +4,18 @@
  * whole file: skills and people change one field or append one item, and every write is checked
  * against the schema first, so an invalid file never lands on disk. Comments in the file survive.
  *
- *   yarn testspec new <ticket> --title "<title>"
- *   yarn testspec new features/<feature> --code <CODE> --title "<title>"
- *   yarn testspec check [<ticket|file> ...] [--inventory <file>] [--unannotated]
+ *   testspec new <ticket> --title "<title>"
+ *   testspec new features/<feature> --code <CODE> --title "<title>"
+ *   testspec check [<ticket|file> ...] [--inventory <file>] [--unannotated]
  *                                                    all files in testspecs/ when none given
- *   yarn testspec get <ticket> [<path>]
- *   yarn testspec add <ticket> <path> <value|->     append to a list; ids are assigned when missing
- *   yarn testspec set <ticket> <path> <value|->     set one field
- *   yarn testspec questions <ticket>                 list questions, numbered, open or answered
- *   yarn testspec answer <ticket> <n> <answer|->     answer question <n> (closes it); again replaces it
- *   yarn testspec reopen <ticket> <n>                drop the answer of question <n>
- *   yarn testspec inventory [--out <file>] [--config <playwright config>]
- *   yarn testspec ui [--port 4400] [--results <playwright json report>] [--inventory <file>]
+ *   testspec get <ticket> [<path>]
+ *   testspec add <ticket> <path> <value|->     append to a list; ids are assigned when missing
+ *   testspec set <ticket> <path> <value|->     set one field
+ *   testspec questions <ticket>                 list questions, numbered, open or answered
+ *   testspec answer <ticket> <n> <answer|->     answer question <n> (closes it); again replaces it
+ *   testspec reopen <ticket> <n>                drop the answer of question <n>
+ *   testspec inventory [--out <file>] [--config <playwright config>]
+ *   testspec ui [--port 4400] [--results <playwright json report>] [--inventory <file>]
  *
  * <ticket> is a ticket key, `features/<feature>` for a feature file, or a path.
  * <path> is dot-separated; list items are picked by id (`scenarios.S3.status`), results by their
@@ -26,8 +26,8 @@ import { execFileSync } from "child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import path from "path";
 import { startServer } from "./server.ts";
-import { Document, isMap, isSeq, parse } from "yaml";
-import type { Pair } from "yaml";
+import { Document, isMap, isSeq, parseDocument, visit } from "yaml";
+import type { Node, Pair, Scalar } from "yaml";
 import type { Inventory, InventoryCheck } from "./inventory.ts";
 import { NO_INVENTORY, checkInventory, readInventory } from "./inventory.ts";
 import type { CheckResult, Identified, SpecData } from "./spec-file.ts";
@@ -64,7 +64,6 @@ interface Args {
   port?: string;
   results?: string;
   inventory?: string;
-  pilotMapping?: string;
   out?: string;
   config?: string;
   raw: boolean;
@@ -77,7 +76,6 @@ const VALUE_FLAGS: Record<string, keyof Args> = {
   "--port": "port",
   "--results": "results",
   "--inventory": "inventory",
-  "--pilot-mapping": "pilotMapping",
   "--out": "out",
   "--config": "config",
 };
@@ -115,7 +113,22 @@ function readValue(text: string | undefined, raw: boolean): unknown {
   if (raw) {
     return source;
   }
-  const value: unknown = parse(source);
+  const parsed: Document = parseDocument(source);
+  if (parsed.errors.length > 0) {
+    throw parsed.errors[0];
+  }
+  // No field in either schema is a number or a boolean, so `1234567` or `true` is text as typed.
+  visit(parsed, {
+    Scalar(_key: unknown, node: Scalar): void {
+      if (
+        ["number", "bigint", "boolean"].includes(typeof node.value) &&
+        node.source !== undefined
+      ) {
+        node.value = node.source;
+      }
+    },
+  });
+  const value: unknown = parsed.toJS();
   // Plain text is taken as typed: YAML would cut "fixed in #1137" at the " #" as a comment, and read
   // "dropped at implementation: no quick-add" as a map. One line only becomes a list or map in [] or {}.
   const oneLine: boolean = !source.trim().includes("\n");
@@ -129,6 +142,25 @@ function readValue(text: string | undefined, raw: boolean): unknown {
     return source.trim();
   }
   return value;
+}
+
+const DATE: RegExp =
+  /^\d{4}-\d{2}-\d{2}([Tt ][\d:.]+ ?(Z|[-+]\d{1,2}(:\d{2})?)?)?$/;
+
+/**
+ * A node for new content. A plain `2026-01-05` is text here but a date to YAML 1.1 readers such as
+ * PyYAML, so it is written in quotes.
+ */
+function newNode(doc: Document, value: unknown): Node {
+  const node: Node = doc.createNode(value);
+  visit(node, {
+    Scalar(_key: unknown, scalar: Scalar): void {
+      if (typeof scalar.value === "string" && DATE.test(scalar.value)) {
+        scalar.type = "QUOTE_DOUBLE";
+      }
+    },
+  });
+  return node;
 }
 
 function findItem(list: unknown[], segment: string): number {
@@ -203,7 +235,7 @@ function withId(
   if (listName === "runs") {
     return { id: runId(list, entry), ...entry };
   }
-  // Feature ids carry the feature's code, so they stay unique across files: EMP-3, EMP-M1.
+  // Feature ids carry the feature's code, so they stay unique across files: LOG-3, LOG-M1.
   const prefix: string | undefined = code
     ? { requirements: `${code}-`, manual: `${code}-M` }[String(listName)]
     : ID_PREFIX[String(listName)];
@@ -249,16 +281,23 @@ const KEY_ORDER: string[] = [
   "findings",
 ];
 
-/** Keeps a newly created top-level list where the standard puts it, not at the bottom. */
-function orderTopLevel(doc: Document): void {
+/**
+ * Moves top-level keys added after the first `existing` ones to where the standard puts them, not
+ * at the bottom. Keys that were already there, and keys the standard does not know, stay put.
+ */
+function placeTopLevel(doc: Document, existing: number): void {
   if (!isMap(doc.contents)) {
     return;
   }
-  const rank: (pair: Pair) => number = (pair: Pair): number => {
-    const index: number = KEY_ORDER.indexOf(String(pair.key));
-    return index < 0 ? KEY_ORDER.length : index;
-  };
-  doc.contents.items.sort((a, b) => rank(a) - rank(b));
+  const items: Pair[] = doc.contents.items;
+  for (const added of items.splice(existing)) {
+    const rank: number = KEY_ORDER.indexOf(String(added.key));
+    const before: number =
+      rank < 0
+        ? -1
+        : items.findIndex((pair) => KEY_ORDER.indexOf(String(pair.key)) > rank);
+    items.splice(before < 0 ? items.length : before, 0, added);
+  }
 }
 
 /** Moves the last (just added) key of a list item to where the schema lists it, e.g. `requirements` after `area`. */
@@ -280,6 +319,17 @@ function placeBySchema(node: unknown, order: string[]): void {
   }
 }
 
+/**
+ * A scenario whose test could not be found before and still can't is not a new error: a wrong
+ * `automation.test` or `automation.file` may be replaced by another wrong one on the way to a right one.
+ */
+function errorKind(error: string): string {
+  return error.replace(
+    /^(scenario \S+): (".*" not found in .*|.* does not exist)$/,
+    "$1: test not found",
+  );
+}
+
 /** Applies a change, checks the result and only then writes it. */
 async function mutate(
   target: string,
@@ -289,14 +339,18 @@ async function mutate(
   const doc: Document = loadSpec(file);
   // Errors the file already had don't block a change: after moving tests to another file, the
   // scenarios pointing at the old one can only be fixed one at a time.
-  const before: Set<string> = new Set(checkSpec(file, doc).errors);
+  const before: Set<string> = new Set(
+    checkSpec(file, doc).errors.map(errorKind),
+  );
   const topLevel: number = isMap(doc.contents) ? doc.contents.items.length : 0;
   const message: string = change(doc);
-  if (isMap(doc.contents) && doc.contents.items.length !== topLevel) {
-    orderTopLevel(doc);
+  if (isMap(doc.contents) && doc.contents.items.length > topLevel) {
+    placeTopLevel(doc, topLevel);
   }
   const result: CheckResult = checkSpec(file, doc);
-  const added: string[] = result.errors.filter((e) => !before.has(e));
+  const added: string[] = result.errors.filter(
+    (e) => !before.has(errorKind(e)),
+  );
   if (added.length > 0) {
     report(file, { errors: added, warnings: [] });
     fail("not written");
@@ -304,9 +358,7 @@ async function mutate(
   await saveSpec(file, doc);
   result.warnings.forEach((w) => console.log(`warning ${w}`));
   if (result.errors.length > 0) {
-    console.log(
-      `${result.errors.length} error(s) remain; run yarn testspec check`,
-    );
+    console.log(`${result.errors.length} error(s) remain; run testspec check`);
   }
   console.log(message);
 }
@@ -322,6 +374,7 @@ async function commandNew(args: Args): Promise<void> {
   if (existsSync(file)) {
     fail(`${file} already exists`);
   }
+  const name: string = path.basename(file).replace(/\.ya?ml$/, "");
   let doc: Document;
   if (isFeatureFile(file)) {
     if (!args.code) {
@@ -329,7 +382,7 @@ async function commandNew(args: Args): Promise<void> {
     }
     doc = new Document({
       standard: FEATURE_STANDARD,
-      feature: path.basename(file).replace(/\.ya?ml$/, ""),
+      feature: name,
       code: args.code,
       title: args.title,
       requirements: [],
@@ -339,7 +392,7 @@ async function commandNew(args: Args): Promise<void> {
   } else {
     doc = new Document({
       standard: STANDARD,
-      ticket,
+      ticket: name,
       title: args.title,
       status: "draft",
       scenarios: [],
@@ -352,6 +405,7 @@ async function commandNew(args: Args): Promise<void> {
     report(file, result);
     fail("not written");
   }
+  mkdirSync(path.dirname(file), { recursive: true });
   await saveSpec(file, doc);
   console.log(`created ${file}`);
 }
@@ -445,14 +499,17 @@ async function commandAdd(args: Args): Promise<void> {
     const keys: Key[] = resolvePath(doc.toJS(), dotted);
     const current: unknown = doc.getIn(keys);
     if (current === undefined) {
-      doc.setIn(keys, doc.createNode([]));
+      doc.setIn(keys, newNode(doc, []));
     }
     const list: unknown = doc.getIn(keys, true);
     if (!isSeq(list)) {
       fail(`${dotted} is not a list`);
     }
     // An empty list is written as `[]`; once it has items it should read as a normal block list.
-    list.flow = false;
+    // A list the author wrote on one line (`[AC1]`) stays on one line.
+    if (list.items.length === 0) {
+      list.flow = false;
+    }
     const listName: Key = keys[keys.length - 1];
     const code: string | undefined =
       isFeatureFile(specPath(ticket)) && keys.length === 1
@@ -466,7 +523,7 @@ async function commandAdd(args: Args): Promise<void> {
         }
       ).toJSON();
       const entry: unknown = withId(listName, existing, item, code);
-      doc.addIn(keys, doc.createNode(entry));
+      doc.addIn(keys, newNode(doc, entry));
       const id: unknown = (entry as Identified | undefined)?.id;
       added.push(typeof id === "string" ? id : JSON.stringify(entry));
     }
@@ -498,7 +555,7 @@ async function commandSet(args: Args): Promise<void> {
       }
     }
     const isNew: boolean = doc.getIn([...parentKeys, key]) === undefined;
-    doc.setIn([...parentKeys, key], doc.createNode(value));
+    doc.setIn([...parentKeys, key], newNode(doc, value));
     if (isNew && parentKeys.length === 2) {
       placeBySchema(
         doc.getIn(parentKeys, true),
@@ -528,8 +585,12 @@ function commandQuestions(args: Args): void {
   if (!ticket) {
     fail("usage: testspec questions <ticket>");
   }
-  const questions: unknown[] =
-    (loadSpec(specPath(ticket)).toJS() as SpecData).questions ?? [];
+  const file: string = specPath(ticket);
+  const data: SpecData = loadSpec(file).toJS() as SpecData;
+  if (isFeatureFile(file, data)) {
+    fail(`${file} is a feature file; only ticket files have questions`);
+  }
+  const questions: unknown[] = data.questions ?? [];
   questions.forEach((q, i) => {
     const answer: string | undefined =
       typeof q === "object" && q !== null
@@ -559,7 +620,7 @@ async function commandAnswer(args: Args): Promise<void> {
     const q: unknown = (doc.toJS() as SpecData).questions?.[index];
     doc.setIn(
       ["questions", index],
-      doc.createNode({ text: questionText(q), answer: trimmed }),
+      newNode(doc, { text: questionText(q), answer: trimmed }),
     );
     return `answered question ${n}`;
   });
@@ -570,10 +631,18 @@ async function commandReopen(args: Args): Promise<void> {
   if (!ticket || !n) {
     fail("usage: testspec reopen <ticket> <n>");
   }
+  const current: Document = loadSpec(specPath(ticket));
+  const open: unknown = (current.toJS() as SpecData).questions?.[
+    questionIndex(current, n)
+  ];
+  if (typeof open === "string" || !(open as { answer?: string }).answer) {
+    console.log(`question ${n} is already open`);
+    return;
+  }
   await mutate(ticket, (doc) => {
     const index: number = questionIndex(doc, n);
     const q: unknown = (doc.toJS() as SpecData).questions?.[index];
-    doc.setIn(["questions", index], doc.createNode(questionText(q)));
+    doc.setIn(["questions", index], newNode(doc, questionText(q)));
     return `reopened question ${n}`;
   });
 }
@@ -606,7 +675,6 @@ function commandUi(args: Args): void {
       process.env.TESTSPEC_RESULTS ??
       path.join("test-results", "results.json"),
     inventory: inventoryPath(args),
-    pilotMapping: args.pilotMapping,
   });
 }
 

@@ -92,8 +92,8 @@ export function listItemKeyOrder(
 }
 
 /**
- * `FC-1234` → `testspecs/FC-1234.yaml`, `features/event-meal-plan` →
- * `testspecs/features/event-meal-plan.yaml`; anything else that looks like a path is used as is.
+ * `PROJ-123` → `testspecs/PROJ-123.yaml`, `features/login` → `testspecs/features/login.yaml`;
+ * anything else that looks like a path is used as is.
  */
 export function specPath(ticketOrPath: string): string {
   if (
@@ -328,7 +328,7 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Finds `automation.test` in a spec file or test title; TS-TSC-1 must not match TS-TSC-10. */
+/** Finds `automation.test` in a spec file or test title; LOGIN-1 must not match LOGIN-10. */
 export function testPattern(test: string): RegExp {
   return new RegExp(`${escapeRegExp(test)}(?![0-9A-Za-z])`);
 }
@@ -616,9 +616,9 @@ export function checkSpec(file: string, doc: Document): CheckResult {
 }
 
 /**
- * `openspec:<app>/<capability>#<requirement title>` resolves under TESTSPEC_OPENSPEC_ROOT, e.g. the
- * foodcoach-stack checkout: <root>/<app>/openspec/specs/<capability>/spec.md. Without a root, or for
- * another kind of source, there is nothing to check.
+ * `openspec:<app>/<capability>#<requirement title>` resolves under TESTSPEC_OPENSPEC_ROOT, a
+ * checkout with one folder per app: <root>/<app>/openspec/specs/<capability>/spec.md. Without a root,
+ * or for another kind of source, there is nothing to check.
  */
 function sourceMissing(source: string): string | undefined {
   const root: string | undefined = process.env.TESTSPEC_OPENSPEC_ROOT;

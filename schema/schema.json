@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "testspec/v0.1",
   "title": "Test spec",
-  "description": "One file per ticket: what we test, how, and what came out of it. See docs/TEST_SPEC_STANDARD.md.",
+  "description": "One file per ticket: what we test, how, and what came out of it. See docs/STANDARD.md.",
   "type": "object",
   "required": ["standard", "ticket", "title", "status", "scenarios"],
   "additionalProperties": false,
