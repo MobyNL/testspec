@@ -222,6 +222,8 @@ changes.
 
 - **Overview:** totals, and per ticket a verdict (Ready / Needs a look / Not ready), the `summary`, a
   bar with the latest result per scenario and the reasons behind the verdict.
+- **Archive:** the archived tickets, each marked Done, and the retired features. An archived ticket
+  opens with Done in place of its verdict.
 - **Ticket:** the summary and verdict, then tabs: _Needs a look_ (failing, unstable or partial
   checks, checks that passed after earlier fails, unchecked criteria and risks, checks never run,
   unfiled bugs, file warnings), _Coverage_ (criteria and risks against scenarios; click a scenario for
@@ -273,6 +275,16 @@ testspec reopen PROJ-1234 3                  # drops the answer; the question is
 ```
 
 `answer` on an answered question replaces its answer. The answer is taken as typed, never as YAML.
+
+A finished ticket is archived:
+
+```bash
+testspec archive PROJ-1234                   # status done, file moves to testspecs/archive/
+```
+
+`get`, `set` and the other commands still find an archived ticket by its key. `check` without
+arguments skips the archive; name the ticket to check it. Its scenarios still count for feature
+coverage.
 
 ## Feature files
 
@@ -332,9 +344,13 @@ testspec new features/login --code LOG --title "Login"
 testspec add features/login requirements '{title: Log in says why it is disabled, status: active}'
 testspec add features/login manual '{requirement: LOG-3, title: A screen reader announces the reason}'
 testspec set features/login requirements.LOG-3.status retired
+testspec retire features/login               # the whole feature: every requirement retired, file to testspecs/archive/features/
 ```
 
 `add` gives a requirement the next `<CODE>-<n>` and a manual check the next `<CODE>-M<n>`.
+
+A retired feature's ids and code stay taken. A test annotation that still names one gets the usual
+warning for a retired requirement. `check` without arguments skips it; name it to check it.
 
 ### Checks
 

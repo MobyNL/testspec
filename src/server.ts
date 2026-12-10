@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, readdirSync, statSync, watch } from "fs";
+import { createReadStream, existsSync, statSync, watch } from "fs";
 import type { FSWatcher } from "fs";
 import { createServer } from "http";
 import type { IncomingMessage, Server, ServerResponse } from "http";
@@ -20,10 +20,15 @@ import type {
   SpecData,
 } from "./spec-file.ts";
 import {
+  ARCHIVE_DIR,
+  ARCHIVED_FEATURE_DIR,
   FEATURE_DIR,
   SPEC_DIR,
+  archivedFeatureFiles,
+  archivedFiles,
   checkSpec,
   featureFiles,
+  isArchived,
   loadSpec,
   readScenarioLinks,
   testPattern,
@@ -58,6 +63,7 @@ export interface ServerOptions {
 interface SpecPayload extends CheckResult {
   file: string;
   data: SpecData | null;
+  archived: boolean;
   playwright: Record<string, PlaywrightTest[]>;
 }
 
@@ -90,38 +96,35 @@ function playwrightFor(
 }
 
 function readSpecs(run: PlaywrightRun | undefined): SpecPayload[] {
-  if (!existsSync(SPEC_DIR)) {
-    return [];
-  }
-  return readdirSync(SPEC_DIR)
-    .filter((name) => /\.ya?ml$/.test(name))
-    .sort()
-    .map((name) => {
-      const file: string = path.join(SPEC_DIR, name);
-      try {
-        const doc: Document = loadSpec(file);
-        const data: SpecData = doc.toJS() as SpecData;
-        return {
-          file,
-          data,
-          ...checkSpec(file, doc),
-          playwright: playwrightFor(data, run),
-        };
-      } catch (error) {
-        return {
-          file,
-          data: null,
-          errors: [(error as Error).message],
-          warnings: [],
-          playwright: {},
-        };
-      }
-    });
+  return [...ticketFiles(), ...archivedFiles()].map((file) => {
+    const archived: boolean = isArchived(file);
+    try {
+      const doc: Document = loadSpec(file);
+      const data: SpecData = doc.toJS() as SpecData;
+      return {
+        file,
+        data,
+        archived,
+        ...checkSpec(file, doc),
+        playwright: playwrightFor(data, run),
+      };
+    } catch (error) {
+      return {
+        file,
+        data: null,
+        archived,
+        errors: [(error as Error).message],
+        warnings: [],
+        playwright: {},
+      };
+    }
+  });
 }
 
 interface FeaturePayload extends CheckResult {
   file: string;
   data: SpecData | null;
+  archived: boolean;
 }
 
 interface TestLink {
@@ -140,14 +143,21 @@ interface FeatureTest extends InventoryTest {
 }
 
 function readFeatureFiles(): FeaturePayload[] {
-  return featureFiles().map((file) => {
+  return [...featureFiles(), ...archivedFeatureFiles()].map((file) => {
+    const archived: boolean = isArchived(file);
     try {
       const doc: Document = loadSpec(file);
-      return { file, data: doc.toJS() as SpecData, ...checkSpec(file, doc) };
+      return {
+        file,
+        data: doc.toJS() as SpecData,
+        archived,
+        ...checkSpec(file, doc),
+      };
     } catch (error) {
       return {
         file,
         data: null,
+        archived,
         errors: [(error as Error).message],
         warnings: [],
       };
@@ -158,7 +168,7 @@ function readFeatureFiles(): FeaturePayload[] {
 /** Every ticket scenario that names a requirement or points at a test. */
 function ticketScenarios(): ScenarioLink[] {
   const out: ScenarioLink[] = [];
-  for (const file of ticketFiles()) {
+  for (const file of [...ticketFiles(), ...archivedFiles()]) {
     try {
       const data: SpecData = loadSpec(file).toJS() as SpecData;
       for (const scenario of data.scenarios ?? []) {
@@ -278,7 +288,13 @@ function watchForChanges(
     }, 500);
   };
   const watchers: FSWatcher[] = [];
-  for (const dir of [SPEC_DIR, FEATURE_DIR, path.dirname(results)]) {
+  for (const dir of [
+    SPEC_DIR,
+    FEATURE_DIR,
+    ARCHIVE_DIR,
+    ARCHIVED_FEATURE_DIR,
+    path.dirname(results),
+  ]) {
     if (existsSync(dir)) {
       watchers.push(watch(dir, notify));
     }

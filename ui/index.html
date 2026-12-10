@@ -124,6 +124,9 @@
       .fail {
         color: var(--fail);
       }
+      .done {
+        color: var(--muted);
+      }
       .card h2 {
         font-size: 18px;
         margin: 2px 0 6px;
@@ -194,6 +197,9 @@
       }
       .band.fail {
         background: var(--fail-bg);
+      }
+      .band.done {
+        background: var(--soft);
       }
       .band .word {
         font-size: 26px;
@@ -569,6 +575,7 @@
         ready: "Ready",
         attention: "Needs a look",
         fail: "Not ready",
+        done: "Done",
       };
       const COLOR = {
         pass: "var(--pass)",
@@ -722,7 +729,7 @@
 
       function overview(state) {
         const rows = state.specs
-          .filter((s) => s.data)
+          .filter((s) => s.data && !s.archived)
           .map((s) => ({ s, v: verdict(state, s) }))
           .sort(
             (a, b) =>
@@ -755,6 +762,59 @@
               </a>`,
             )
             .join("")}`;
+      }
+
+      function archive(state) {
+        const specs = state.specs.filter((s) => s.data && s.archived);
+        const features = (state.features?.features ?? []).filter(
+          (f) => f.data && f.archived,
+        );
+        const card = (
+          href,
+          word,
+          eyebrow,
+          data,
+        ) => `<a class="card" href="${href}">
+                <div class="word done">${word}</div>
+                <div>
+                  <div class="eyebrow">${eyebrow}</div>
+                  <h2>${esc(data.title)}</h2>
+                  ${data.summary ? `<p class="clamp">${esc(data.summary)}</p>` : ""}
+                </div>
+              </a>`;
+        app.innerHTML = `${topnav("archive")}<h1>Archive</h1>
+          <h2>Tickets</h2>
+          <p class="muted">Archived with <code>testspec archive &lt;ticket&gt;</code>.</p>
+          ${
+            specs.length
+              ? specs
+                  .map((s) =>
+                    card(
+                      `#/${esc(s.data.ticket)}`,
+                      WORD.done,
+                      `${esc(s.data.ticket)} · ${esc(s.data.context?.area ?? "")}`,
+                      s.data,
+                    ),
+                  )
+                  .join("")
+              : '<p class="muted">No archived tickets.</p>'
+          }
+          <h2>Features</h2>
+          <p class="muted">Retired with <code>testspec retire features/&lt;feature&gt;</code>.</p>
+          ${
+            features.length
+              ? features
+                  .map((f) =>
+                    card(
+                      `#/features/${esc(f.data.feature)}`,
+                      "Retired",
+                      `${esc(f.data.feature)} · ${esc(f.data.code)}`,
+                      f.data,
+                    ),
+                  )
+                  .join("")
+              : '<p class="muted">No retired features.</p>'
+          }`;
       }
 
       function headline(state, spec, v) {
@@ -1161,18 +1221,21 @@
           findings: () => findingsTab(spec),
           questions: () => questionsTab(v),
         }[tab]();
-        app.innerHTML = `<a href="#/">← Overview</a>
+        const band = spec.archived
+          ? `<div class="band done"><span class="word done">${WORD.done}</span><p>Archived. The tabs below show the state it was archived in.</p></div>`
+          : `<div class="band ${v.level}"><span class="word ${v.level}">${WORD[v.level]}</span><p>${esc(headline(state, spec, v))}</p></div>`;
+        app.innerHTML = `<a href="${spec.archived ? "#/archive" : "#/"}">← ${spec.archived ? "Archive" : "Overview"}</a>
           <div class="eyebrow" style="margin-top:18px">${esc(d.ticket)} · ${esc(d.context?.area ?? "")} · ${esc(d.status)}${(d.links ?? []).map((l) => ` · ${/^https?:/.test(l.url) ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>` : esc(`${l.label} ${l.url}`)}`).join("")}</div>
           <h1>${esc(d.title)}</h1>
           ${d.summary ? `<p class="summary">${esc(d.summary)}</p>` : '<p class="summary muted">No summary in this file yet.</p>'}
-          <div class="band ${v.level}"><span class="word ${v.level}">${WORD[v.level]}</span><p>${esc(headline(state, spec, v))}</p></div>
+          ${band}
           <div style="margin-top:14px">${bar(spec, v)}</div>
           <div class="tabs" role="tablist">${tabs.map(([k, label, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}">${label}${n ? `<span class="count">${n}</span>` : ""}</button>`).join("")}</div>
           ${body}`;
       }
 
       const topnav = (current) =>
-        `<nav class="topnav"><a href="#/" ${current === "tickets" ? 'aria-current="page"' : ""}>Tickets</a><a href="#/features" ${current === "features" ? 'aria-current="page"' : ""}>Features</a></nav>`;
+        `<nav class="topnav"><a href="#/" ${current === "tickets" ? 'aria-current="page"' : ""}>Tickets</a><a href="#/features" ${current === "features" ? 'aria-current="page"' : ""}>Features</a><a href="#/archive" ${current === "archive" ? 'aria-current="page"' : ""}>Archive</a></nav>`;
 
       const OUTCOME_ORDER = [
         "pass",
@@ -1308,10 +1371,12 @@
       function featuresOverview(state) {
         const payload = state.features;
         const model = featureModel(payload);
-        const rows = model.features.map((f) => ({
-          f,
-          st: featureStats(model, f),
-        }));
+        const rows = model.features
+          .filter((f) => !f.archived)
+          .map((f) => ({
+            f,
+            st: featureStats(model, f),
+          }));
         const unknown = noInventory(payload);
         const loose = model.tests.filter((t) => !model.linked(t));
         const tags = {};
@@ -1401,7 +1466,7 @@
             ${!unknown && !x.tests.length && !x.manual.length && !x.planned.length && !otherScenarios.length ? '<p class="muted" style="margin:10px 0 0">Nothing checks this requirement yet.</p>' : ""}
           </details>`;
         };
-        app.innerHTML = `${topnav("features")}<a href="#/features">← Features</a>
+        app.innerHTML = `${topnav(f.archived ? "archive" : "features")}${f.archived ? '<a href="#/archive">← Archive</a>' : '<a href="#/features">← Features</a>'}
           <div class="eyebrow" style="margin-top:18px">${esc(d.feature)} · ${esc(d.code)}${Object.entries(
             d.context ?? {},
           )
@@ -1409,6 +1474,7 @@
             .join("")}</div>
           <h1>${esc(d.title)}</h1>
           ${d.summary ? `<p class="summary">${esc(d.summary)}</p>` : ""}
+          ${f.archived ? '<div class="band done" style="margin-bottom:14px"><span class="word done">Retired</span><p>Every requirement is retired; the app no longer does this.</p></div>' : ""}
           <div class="eyebrow">${sourceLine(payload)}</div>
           ${inventoryBanner(payload)}
           <div class="tiles">
@@ -1465,6 +1531,11 @@
                 route[2] && decodeURIComponent(route[2]),
               )
             : featuresOverview(state);
+          return;
+        }
+        if (location.hash === "#/archive") {
+          shownTicket = null;
+          archive(state);
           return;
         }
         const key = ticketFromHash();

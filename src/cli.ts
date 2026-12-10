@@ -14,6 +14,8 @@
  *   testspec questions <ticket>                 list questions, numbered, open or answered
  *   testspec answer <ticket> <n> <answer|->     answer question <n> (closes it); again replaces it
  *   testspec reopen <ticket> <n>                drop the answer of question <n>
+ *   testspec archive <ticket>                   set status done and move the file to testspecs/archive/
+ *   testspec retire features/<feature>          retire every requirement, move to testspecs/archive/features/
  *   testspec inventory [--out <file>] [--config <playwright config>]
  *   testspec ui [--port 4400] [--results <playwright json report>] [--inventory <file>]
  *
@@ -23,7 +25,13 @@
  * `{scenario: S1, outcome: pass}`); `-` reads it from stdin; --raw keeps it as a plain string.
  */
 import { execFileSync } from "child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "fs";
 import path from "path";
 import { startServer } from "./server.ts";
 import { Document, isMap, isSeq, parseDocument, visit } from "yaml";
@@ -34,8 +42,10 @@ import type { CheckResult, Identified, SpecData } from "./spec-file.ts";
 import {
   FEATURE_STANDARD,
   STANDARD,
+  archivePath,
   checkSpec,
   featureFiles,
+  isArchived,
   isFeatureFile,
   listItemKeyOrder,
   loadSpec,
@@ -647,6 +657,76 @@ async function commandReopen(args: Args): Promise<void> {
   });
 }
 
+/**
+ * The schema header is relative to the file, and an archived file sits one folder deeper. The yaml
+ * parser keeps a header comment on the document, or on the first key when no blank line follows.
+ */
+function deepenSchemaHeader(doc: Document): void {
+  const firstKey: { commentBefore?: string | null } | undefined = isMap(
+    doc.contents,
+  )
+    ? (doc.contents.items[0]?.key as { commentBefore?: string | null })
+    : undefined;
+  for (const owner of [doc, firstKey]) {
+    if (owner?.commentBefore) {
+      owner.commentBefore = owner.commentBefore.replace(
+        /(\$schema=)(?![a-z]+:\/\/|\/)/i,
+        "$1../",
+      );
+    }
+  }
+}
+
+/** Applies the change like any other write, then moves the file to its place in the archive. */
+async function moveToArchive(
+  name: string,
+  change: (doc: Document) => string,
+): Promise<void> {
+  const file: string = specPath(name);
+  if (isArchived(file)) {
+    fail(`${name} is already archived: ${file}`);
+  }
+  await mutate(name, (doc) => {
+    deepenSchemaHeader(doc);
+    return change(doc);
+  });
+  const target: string = archivePath(name);
+  mkdirSync(path.dirname(target), { recursive: true });
+  renameSync(file, target);
+  console.log(`moved to ${target}`);
+}
+
+async function commandArchive(args: Args): Promise<void> {
+  const [ticket] = args.positional;
+  if (!ticket || /[/\\]|\.ya?ml$/.test(ticket)) {
+    fail("usage: testspec archive <ticket>");
+  }
+  await moveToArchive(ticket, (doc) => {
+    doc.setIn(["status"], "done");
+    return "set status done";
+  });
+}
+
+async function commandRetire(args: Args): Promise<void> {
+  const [feature] = args.positional;
+  if (
+    !feature ||
+    !/^features\/[^/\\]+$/.test(feature) ||
+    /\.ya?ml$/.test(feature)
+  ) {
+    fail("usage: testspec retire features/<feature>");
+  }
+  await moveToArchive(feature, (doc) => {
+    const count: number = (
+      ((doc.toJS() as SpecData).requirements as unknown[] | undefined) ?? []
+    ).length;
+    for (let i: number = 0; i < count; i++) {
+      doc.setIn(["requirements", i, "status"], "retired");
+    }
+    return `retired ${count} requirement(s)`;
+  });
+}
+
 /** Lists the suite once (no test runs) and saves it for check and the viewer. */
 function commandInventory(args: Args): void {
   const out: string = args.out ?? INVENTORY_PATH;
@@ -687,6 +767,8 @@ const COMMANDS: Record<string, (args: Args) => void | Promise<void>> = {
   questions: commandQuestions,
   answer: commandAnswer,
   reopen: commandReopen,
+  archive: commandArchive,
+  retire: commandRetire,
   inventory: commandInventory,
   ui: commandUi,
 };

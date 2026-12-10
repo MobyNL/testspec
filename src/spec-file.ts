@@ -16,6 +16,8 @@ import { parseDocument, visit } from "yaml";
 
 export const SPEC_DIR: string = process.env.TESTSPEC_DIR ?? "testspecs";
 export const FEATURE_DIR: string = path.join(SPEC_DIR, "features");
+export const ARCHIVE_DIR: string = path.join(SPEC_DIR, "archive");
+export const ARCHIVED_FEATURE_DIR: string = path.join(ARCHIVE_DIR, "features");
 const SCHEMA_DIR: string = path.join(import.meta.dirname, "..", "schema");
 const SCHEMA_PATH: string = path.join(SCHEMA_DIR, "schema.json");
 const FEATURE_SCHEMA_PATH: string = path.join(
@@ -92,23 +94,45 @@ export function listItemKeyOrder(
 }
 
 /**
- * `PROJ-123` → `testspecs/PROJ-123.yaml`, `features/login` → `testspecs/features/login.yaml`;
- * anything else that looks like a path is used as is.
+ * `PROJ-123` → `testspecs/PROJ-123.yaml`, `features/login` → `testspecs/features/login.yaml`; once
+ * archived, the same name under `testspecs/archive/`. Anything else that looks like a path is used as is.
  */
 export function specPath(ticketOrPath: string): string {
   if (
     /^features[/\\][^/\\]+$/.test(ticketOrPath) &&
     !/\.ya?ml$/.test(ticketOrPath)
   ) {
-    return path.join(SPEC_DIR, `${ticketOrPath}.yaml`);
+    const current: string = path.join(SPEC_DIR, `${ticketOrPath}.yaml`);
+    const archived: string = archivePath(ticketOrPath);
+    return !existsSync(current) && existsSync(archived) ? archived : current;
   }
-  return /[/\\]|\.ya?ml$/.test(ticketOrPath)
-    ? ticketOrPath
-    : path.join(SPEC_DIR, `${ticketOrPath}.yaml`);
+  if (/[/\\]|\.ya?ml$/.test(ticketOrPath)) {
+    return ticketOrPath;
+  }
+  const current: string = path.join(SPEC_DIR, `${ticketOrPath}.yaml`);
+  const archived: string = archivePath(ticketOrPath);
+  return !existsSync(current) && existsSync(archived) ? archived : current;
+}
+
+/** `PROJ-123` or `features/login`, where it lives once archived. */
+export function archivePath(name: string): string {
+  return path.join(ARCHIVE_DIR, `${name}.yaml`);
+}
+
+export function isArchived(file: string): boolean {
+  const dir: string = path.resolve(path.dirname(file));
+  return (
+    dir === path.resolve(ARCHIVE_DIR) ||
+    dir === path.resolve(ARCHIVED_FEATURE_DIR)
+  );
 }
 
 export function isFeatureFile(file: string, data?: unknown): boolean {
-  if (path.resolve(path.dirname(file)) === path.resolve(FEATURE_DIR)) {
+  const dir: string = path.resolve(path.dirname(file));
+  if (
+    dir === path.resolve(FEATURE_DIR) ||
+    dir === path.resolve(ARCHIVED_FEATURE_DIR)
+  ) {
     return true;
   }
   const standard: unknown = (data as SpecData | undefined)?.standard;
@@ -132,6 +156,14 @@ export function ticketFiles(): string[] {
 
 export function featureFiles(): string[] {
   return yamlFiles(FEATURE_DIR);
+}
+
+export function archivedFiles(): string[] {
+  return yamlFiles(ARCHIVE_DIR);
+}
+
+export function archivedFeatureFiles(): string[] {
+  return yamlFiles(ARCHIVED_FEATURE_DIR);
 }
 
 /** Parsed data, or undefined when the file does not parse; its own check reports that. */
@@ -168,7 +200,8 @@ export function readFeatures(override?: {
     requirements: new Map(),
     codes: new Map(),
   };
-  const files: string[] = featureFiles();
+  // A retired feature's ids still resolve: tests and tickets that name them get a warning, not an error.
+  const files: string[] = [...featureFiles(), ...archivedFeatureFiles()];
   if (
     override &&
     !files.some((f) => path.resolve(f) === path.resolve(override.file))
@@ -216,7 +249,8 @@ export function readScenarioLinks(override?: {
   data: SpecData;
 }): ScenarioLink[] {
   const links: ScenarioLink[] = [];
-  for (const file of ticketFiles()) {
+  // Archiving a ticket must not take its requirement links out of feature coverage.
+  for (const file of [...ticketFiles(), ...archivedFiles()]) {
     const data: SpecData | undefined =
       override && path.resolve(file) === path.resolve(override.file)
         ? override.data

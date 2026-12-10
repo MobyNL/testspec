@@ -29,6 +29,8 @@ testspec set <ticket> <path> <value|->
 testspec questions <ticket>
 testspec answer <ticket> <n> <answer|->
 testspec reopen <ticket> <n>
+testspec archive <ticket>
+testspec retire features/<feature>
 testspec inventory [--out <file>] [--config <playwright config>]
 testspec ui [--port 4400] [--results <playwright json report>] [--inventory <file>]
 ```

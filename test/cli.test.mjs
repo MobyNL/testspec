@@ -800,6 +800,119 @@ test("reopen: an open question is left as it is", (t) => {
   assert.equal(p.read(TICKET), before);
 });
 
+// archive
+
+const ARCHIVED = "testspecs/archive/T-1.yaml";
+
+test("archive: sets status done and moves the file to testspecs/archive/", (t) => {
+  const p = project(t);
+  const before = p.lines(TICKET);
+  ok(p.run(["archive", "T-1"]), `set status done\nmoved to ${ARCHIVED}\n`);
+  assert.equal(existsSync(path.join(p.dir, TICKET)), false);
+  assert.deepEqual(changes(before, p.lines(ARCHIVED)), {
+    added: [
+      "# yaml-language-server: $schema=../../node_modules/testspec/schema/schema.json",
+      "status: done",
+    ],
+    removed: [
+      "# yaml-language-server: $schema=../node_modules/testspec/schema/schema.json",
+      "status: active",
+    ],
+  });
+});
+
+test("archive: get, set and check still find an archived ticket; check of all files skips the archive", (t) => {
+  const p = project(t);
+  p.run(["archive", "T-1"]);
+  ok(p.run(["get", "T-1", "status"]), "done\n");
+  ok(
+    p.run(["set", "T-1", "scenarios.S2.status", "ready"]),
+    "set scenarios.S2.status\n",
+  );
+  assert.match(p.read(ARCHIVED), /status: ready/);
+  ok(
+    p.run(["check", "T-1"]),
+    `${ARCHIVED}: OK\n${NO_INVENTORY}\n\n1 file(s): 0 error(s), 0 warning(s)\n`,
+  );
+  ok(
+    p.run(["check"]),
+    `testspecs/features/login.yaml: OK\n${NO_INVENTORY}\n\n1 file(s): 0 error(s), 0 warning(s)\n`,
+  );
+});
+
+test("archive: a ticket that is archived already or not there, or no ticket", (t) => {
+  const p = project(t);
+  p.run(["archive", "T-1"]);
+  failed(p.run(["archive", "T-1"]), `T-1 is already archived: ${ARCHIVED}\n`);
+  failed(p.run(["archive", "T-404"]), "testspecs/T-404.yaml does not exist\n");
+  failed(p.run(["archive"]), "usage: testspec archive <ticket>\n");
+  failed(
+    p.run(["archive", "features/login"]),
+    "usage: testspec archive <ticket>\n",
+  );
+});
+
+// retire
+
+const RETIRED = "testspecs/archive/features/login.yaml";
+
+test("retire: retires every requirement and moves the feature to testspecs/archive/features/", (t) => {
+  const p = project(t);
+  const before = p.lines(FEATURE);
+  ok(
+    p.run(["retire", "features/login"]),
+    `retired 2 requirement(s)\nmoved to ${RETIRED}\n`,
+  );
+  assert.equal(existsSync(path.join(p.dir, FEATURE)), false);
+  assert.deepEqual(changes(before, p.lines(RETIRED)), {
+    added: [
+      "# yaml-language-server: $schema=../../../node_modules/testspec/schema/feature.schema.json",
+      "    status: retired",
+      "    status: retired",
+    ],
+    removed: [
+      "# yaml-language-server: $schema=../../node_modules/testspec/schema/feature.schema.json",
+      "    status: active",
+      "    status: planned",
+    ],
+  });
+});
+
+test("retire: its ids still resolve, get finds it, check of all files skips it", (t) => {
+  const p = project(t);
+  p.run(["retire", "features/login"]);
+  ok(
+    p.run(["get", "features/login", "requirements.LOG-1.status"]),
+    "retired\n",
+  );
+  ok(
+    p.run(["check"]),
+    `testspecs/T-1.yaml: OK\n${NO_INVENTORY}\n\n1 file(s): 0 error(s), 0 warning(s)\n`,
+  );
+  ok(
+    p.run(["check", "features/login"]),
+    `${RETIRED}: OK\n${NO_INVENTORY}\n\n1 file(s): 0 error(s), 0 warning(s)\n`,
+  );
+});
+
+test("retire: a feature that is retired already or not there, or not a feature", (t) => {
+  const p = project(t);
+  p.run(["retire", "features/login"]);
+  failed(
+    p.run(["retire", "features/login"]),
+    `features/login is already archived: ${RETIRED}\n`,
+  );
+  failed(
+    p.run(["retire", "features/search"]),
+    "testspecs/features/search.yaml does not exist\n",
+  );
+  failed(p.run(["retire"]), "usage: testspec retire features/<feature>\n");
+  failed(
+    p.run(["retire", "T-1"]),
+    "usage: testspec retire features/<feature>\n",
+  );
+});
+
 // what a write keeps
 
 test("write: comments, field order and folded text survive", (t) => {
@@ -849,7 +962,7 @@ test("unknown command prints the usage", (t) => {
   const p = project(t);
   failed(
     p.run(["bogus"]),
-    "usage: testspec <new|check|get|add|set|questions|answer|reopen|inventory|ui> ...\n",
+    "usage: testspec <new|check|get|add|set|questions|answer|reopen|archive|retire|inventory|ui> ...\n",
   );
 });
 
