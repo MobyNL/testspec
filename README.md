@@ -8,16 +8,25 @@ The specs live in the project that uses the tool (default `testspecs/`), not her
 
 ## Install
 
+As a dev dependency of one project:
+
 ```bash
 yarn add -D git+https://github.com/MobyNL/testspec.git
+```
+
+Or globally. `npm install -g` on the git URL itself fails with `tsc: not found`, so pack it first:
+
+```bash
+npm pack git+https://github.com/MobyNL/testspec.git
+npm install -g ./testspec-0.1.0.tgz
 ```
 
 Needs Node 22 or newer. The install builds `dist/` with `tsc`.
 
 ## Use
 
-Run from the root of the project that holds the specs, through your package manager (`yarn testspec ...`,
-`npx testspec ...`).
+Run from the root of the project that holds the specs: `testspec ...` when installed globally, else through your
+package manager (`yarn testspec ...`, `npx testspec ...`).
 
 ```bash
 testspec new <ticket> --title "<title>"
@@ -55,7 +64,7 @@ testspec ui [--port 4400] [--results <playwright json report>] [--inventory <fil
 ## Schemas
 
 `schema/schema.json` (ticket files) and `schema/feature.schema.json` (feature files). New files get a
-`yaml-language-server` header that points at them in `node_modules/testspec/schema/`.
+`yaml-language-server` header with their GitHub URL, so editors find them however the tool is installed.
 
 ## Develop
 

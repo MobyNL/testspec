@@ -233,7 +233,7 @@ test("new: ticket file", (t) => {
   assert.equal(
     p.read("testspecs/T-9.yaml"),
     [
-      "# yaml-language-server: $schema=../node_modules/testspec/schema/schema.json",
+      "# yaml-language-server: $schema=https://raw.githubusercontent.com/MobyNL/testspec/main/schema/schema.json",
       "",
       "standard: testspec/v0.1",
       "ticket: T-9",
@@ -262,7 +262,7 @@ test("new: feature file needs --code", (t) => {
   assert.equal(
     p.read("testspecs/features/search.yaml"),
     [
-      "# yaml-language-server: $schema=../../node_modules/testspec/schema/feature.schema.json",
+      "# yaml-language-server: $schema=https://raw.githubusercontent.com/MobyNL/testspec/main/schema/feature.schema.json",
       "",
       "standard: testspec-feature/v0.1",
       "feature: search",

@@ -398,7 +398,7 @@ async function commandNew(args: Args): Promise<void> {
       requirements: [],
     });
     doc.commentBefore =
-      " yaml-language-server: $schema=../../node_modules/testspec/schema/feature.schema.json";
+      " yaml-language-server: $schema=https://raw.githubusercontent.com/MobyNL/testspec/main/schema/feature.schema.json";
   } else {
     doc = new Document({
       standard: STANDARD,
@@ -408,7 +408,7 @@ async function commandNew(args: Args): Promise<void> {
       scenarios: [],
     });
     doc.commentBefore =
-      " yaml-language-server: $schema=../node_modules/testspec/schema/schema.json";
+      " yaml-language-server: $schema=https://raw.githubusercontent.com/MobyNL/testspec/main/schema/schema.json";
   }
   const result: CheckResult = checkSpec(file, doc);
   if (result.errors.length > 0) {

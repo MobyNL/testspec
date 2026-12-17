@@ -22,15 +22,15 @@ testspecs/
 ```
 
 The rules the files must follow (JSON Schema) ship with the testspec tool, a separate repository
-(`github.com/MobyNL/testspec`) installed as a dev dependency: `node_modules/testspec/schema/schema.json`
-for a ticket file and `feature.schema.json` next to it for a feature file.
+(`github.com/MobyNL/testspec`): `schema/schema.json` for a ticket file and `schema/feature.schema.json` for a
+feature file.
 
 The files are committed. Videos, screenshots and logs are not: a file only points at them.
 
 Put this first line in each file so editors (VS Code with the YAML extension) check it while typing:
 
 ```yaml
-# yaml-language-server: $schema=../node_modules/testspec/schema/schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/MobyNL/testspec/main/schema/schema.json
 ```
 
 ## A file at a glance
@@ -293,7 +293,7 @@ should do now, and which regression guards it. A feature is what a user calls a 
 "login" and "search" are two features.
 
 ```yaml
-# yaml-language-server: $schema=../../node_modules/testspec/schema/feature.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/MobyNL/testspec/main/schema/feature.schema.json
 standard: testspec-feature/v0.1
 feature: login # the file name
 code: LOG # prefix of its ids, unique in the repo
